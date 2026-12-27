@@ -1,0 +1,33 @@
+# SelfApp
+
+A shared grocery list for two iPhones. The app is hosted on GitHub Pages and the list is stored in Supabase. Both are free.
+
+## Set up (once, on a computer)
+
+### 1. Database
+1. Sign in at https://supabase.com with your GitHub account and create a new project. Pick a region near you.
+2. Go to **Authentication > Users > Add user > Create new user**. Create one user for each of you, with an email and a strong password, and tick **Auto Confirm User**.
+3. Open **SQL Editor**, paste in all of `supabase/schema.sql`, change the two example emails to yours, and run it. Change them only there, because the GitHub copy is public.
+4. Under **Authentication > Sign In / Providers**, turn off **Allow new users to sign up**.
+5. Copy the project URL (it looks like `https://abcd.supabase.co`) and the **publishable** key (`sb_publishable_...`, under **Settings > API Keys**) into `config.js`. Never use the secret key.
+
+### 2. Hosting
+1. On GitHub, create a **public** repository called `selfapp`.
+2. Choose **uploading an existing file**, drag in everything inside this folder, and commit.
+3. Go to **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/ (root)`, and save.
+4. After a minute or two the app is at `https://YOUR-GITHUB-NAME.github.io/selfapp/`.
+
+### 3. Each iPhone
+1. Open that address in Safari, tap **Share**, then **Add to Home Screen**.
+2. Open SelfApp from its new icon and sign in there. You stay signed in.
+
+## Good to know
+- The code is public, but the list is not: the database only answers the two accounts named in the script.
+- Without signal, the list still works and sends your changes once you are back online.
+- Supabase pauses free projects after about a week with little use and emails you first. Resume it from the Supabase dashboard; the list is kept.
+
+## Files
+- `index.html`, `styles.css`, `app.js`: the app
+- `config.js`: the connection to your database
+- `sw.js`: lets the app open without signal
+- `supabase/schema.sql`: tables and access rules
