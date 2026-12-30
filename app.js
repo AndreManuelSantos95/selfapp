@@ -37,16 +37,13 @@ function showLogin() {
   $("login").hidden = false;
   $("install-hint").hidden = installed || !/iPhone|iPad/.test(navigator.userAgent);
 }
-function showToday() {
-  $("today").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-}
 function showApp() {
   $("login").hidden = true;
   $("sign-out").hidden = !db;
-  showToday();
+  renderHome();
   render();
   openPage();
-  if (db) { listen(); syncAll(); }
+  if (db) { listen(); syncAll(); shareDesign(); }
 }
 
 $("login-form").onsubmit = async (event) => {
@@ -69,7 +66,7 @@ $("sign-out").onclick = async () => {
   channel = null;
   items = {};
   persist();
-  family.rows = { people: [], books: [], goals: [], goal_entries: [] };
+  family.rows = noRows();
   family.versions = {};
   saveFamily();
   showLogin();

@@ -1,7 +1,7 @@
 // Keeps a copy of the app on the phone so it opens without signal.
 const CACHE = "selfapp";
-const FILES = ["./", "styles.css", "app.js", "groceries.js", "store.js", "goals.js", "reading.js", "start.js", "config.js", "manifest.webmanifest", "lib/supabase.js",
-  "lib/barlow-condensed-latin-600-normal.woff2", "icons/icon-180.png", "icons/icon-192.png"];
+const FILES = ["./", "styles.css", "designs.css", "design.js", "app.js", "groceries.js", "store.js", "goals.js", "reading.js", "weight.js", "start.js", "config.js", "manifest.webmanifest", "lib/supabase.js",
+  "icons/icon-180.png", "icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));
@@ -10,6 +10,17 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 
 // Newest version when the network answers within 3 seconds, otherwise the saved copy.
 self.addEventListener("fetch", (event) => {
+  // Fonts never change at the same address: keep them after the first time.
+  if (event.request.url.startsWith("https://cdn.jsdelivr.net/npm/@fontsource")) {
+    event.respondWith(caches.open(CACHE).then(async (cache) => {
+      const saved = await cache.match(event.request.url);
+      if (saved) return saved;
+      const font = await fetch(event.request);
+      if (font.ok) cache.put(event.request.url, font.clone());
+      return font;
+    }));
+    return;
+  }
   if (event.request.method !== "GET" || new URL(event.request.url).origin !== location.origin) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);

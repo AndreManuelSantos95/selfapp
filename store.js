@@ -1,9 +1,10 @@
 "use strict";
 
-// Shared data for Goals and Reading: a saved copy on the phone, plus changes not yet sent.
-const TABLES = ["people", "books", "goals", "goal_entries"];
+// Shared data for Goals, Reading and Weight: a saved copy on the phone, plus changes not yet sent.
+const TABLES = ["people", "books", "goals", "goal_entries", "weights", "weight_goals"];
+const noRows = () => Object.fromEntries(TABLES.map((table) => [table, []]));
 const family = {
-  rows: load("family.rows", { people: [], books: [], goals: [], goal_entries: [] }),
+  rows: { ...noRows(), ...load("family.rows", {}) },
   versions: load("family.versions", {}),
   queue: load("family.queue", []),
   problem: "",
@@ -106,7 +107,18 @@ function weeksOf(year) {
   return weeks;
 }
 
-/* ---------- Screens shared by Goals and Reading: first a tile per person, then that person ---------- */
+// A date field with shortcut buttons: #name-days holds the buttons, #name-date the field.
+function wireDays(name, changed = () => {}) {
+  const mark = () => {
+    for (const button of $(`${name}-days`).children) button.setAttribute("aria-pressed", addDays(today(), -button.dataset.ago) === $(`${name}-date`).value);
+    changed();
+  };
+  for (const button of $(`${name}-days`).children) button.onclick = () => { $(`${name}-date`).value = addDays(today(), -button.dataset.ago); mark(); };
+  $(`${name}-date`).onchange = mark;
+  return mark;
+}
+
+/* ---------- Screens shared by Goals, Reading and Weight: first a tile per person, then that person ---------- */
 
 function openPerson() {
   const [page, id] = location.hash.slice(1).split("/");
@@ -122,7 +134,7 @@ function renderPeople(page, describe) {
   $(`${page}-person`).hidden = !person;
   $(`${page}-status`).textContent = familyStatus();
   $(`${page}-people`).replaceChildren(...familyView().people.sort((a, b) => a.position - b.position).map((each) => {
-    const tile = el("a", `tile ${page}`), words = el("span");
+    const tile = el("a", `tile ${page}`), words = el("span", "tile-words");
     tile.href = `#${page}/${each.id}`;
     words.append(el("strong", "", each.name), el("span", "", describe(each)));
     tile.append(el("span", "initial", each.name[0]), words);
@@ -133,4 +145,6 @@ function renderPeople(page, describe) {
 function renderFamily() {
   renderGoals();
   renderReading();
+  renderWeight();
+  if (location.hash.length < 2) renderHome();
 }

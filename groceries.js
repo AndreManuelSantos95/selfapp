@@ -80,6 +80,8 @@ function listen() {
     .on("postgres_changes", { event: "*", schema: "public", table: "books" }, syncFamily)
     .on("postgres_changes", { event: "*", schema: "public", table: "goals" }, syncFamily)
     .on("postgres_changes", { event: "*", schema: "public", table: "goal_entries" }, syncFamily)
+    .on("postgres_changes", { event: "*", schema: "public", table: "weights" }, syncFamily)
+    .on("postgres_changes", { event: "*", schema: "public", table: "weight_goals" }, syncFamily)
     .subscribe();
 }
 
@@ -115,7 +117,7 @@ function render() {
   $("needed").replaceChildren(...needed.map(row));
   $("bought").replaceChildren(...bought.map(row));
   $("count").textContent = needed.length ? `${needed.length} to buy` : "";
-  $("home-groceries").textContent = needed.length ? `${needed.length} to buy` : "Nothing to buy";
+  setSummary("groceries", needed.length || "", needed.length ? "to buy" : "Nothing to buy");
   $("empty").hidden = needed.length + bought.length > 0;
   $("empty").textContent = usuals.length ? "Nothing to buy. Add an item above, or tap a usual item below." : "Nothing to buy. Add your first item above.";
   $("bought-section").hidden = !bought.length;

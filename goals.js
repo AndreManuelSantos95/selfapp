@@ -78,7 +78,7 @@ function renderGoals() {
   const mine = (person) => goals.filter((goal) => goal.person_id === person.id).sort((a, b) => a.name.localeCompare(b.name));
   const reached = (list) => list.filter((goal) => ["done", "over"].includes(weekResult(goal, weekStart(today()), entries).state)).length;
   const started = goals.filter((goal) => weekStart(goal.starts_on) <= today());
-  $("home-goals").textContent = started.length ? `${reached(started)} of ${started.length} done this week` : "Weekly goals for the year";
+  setSummary("goals", started.length ? `${reached(started)}/${started.length}` : "", started.length ? "this week" : "Weekly goals");
   renderPeople("goals", (person) => {
     const list = mine(person), active = list.filter((goal) => started.includes(goal));
     return active.length ? `${reached(active)} of ${active.length} done this week`
@@ -119,13 +119,7 @@ function openEntry(goal, entry) {
   $("entry-editor").showModal();
   $("entry-amount").focus();
 }
-function markDay() {
-  for (const button of $("entry-days").children) button.setAttribute("aria-pressed", addDays(today(), -button.dataset.ago) === $("entry-date").value);
-}
-for (const button of $("entry-days").children) {
-  button.onclick = () => { $("entry-date").value = addDays(today(), -button.dataset.ago); markDay(); };
-}
-$("entry-date").onchange = markDay;
+const markDay = wireDays("entry");
 $("entry-form").onsubmit = (event) => {
   event.preventDefault();
   const amount = round(readNumber($("entry-amount").value));

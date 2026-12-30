@@ -37,7 +37,7 @@ function bookSection(title, books) {
 function renderReading() {
   const { books } = familyView();
   const having = (list, status) => list.filter((book) => book.status === status);
-  $("home-reading").textContent = having(books, "reading").length ? `${having(books, "reading").length} in progress` : "Books read and wanted";
+  setSummary("reading", having(books, "reading").length || "", having(books, "reading").length ? "in progress" : "Books to read");
   renderPeople("reading", (person) => {
     const mine = books.filter((book) => book.person_id === person.id);
     return mine.length ? `${having(mine, "read").length} read, ${having(mine, "wishlist").length} on the wishlist` : "No books yet";

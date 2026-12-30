@@ -1,0 +1,163 @@
+/* The four designs. styles.css holds the layout; this file holds everything that differs per design. */
+@font-face { font-family: "Hanken Grotesk"; font-weight: 100 900; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource-variable/hanken-grotesk@6.0.2/files/hanken-grotesk-latin-wght-normal.woff2") format("woff2"); }
+@font-face { font-family: "Federo"; font-weight: 400; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/federo@6.0.0/files/federo-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IM Fell"; font-weight: 400; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/im-fell-english@6.0.0/files/im-fell-english-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IM Fell SC"; font-weight: 400; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/im-fell-english-sc@6.0.0/files/im-fell-english-sc-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 500; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@6.0.0/files/alegreya-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-weight: 800; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@6.0.0/files/alegreya-sans-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Grandstander"; font-weight: 500; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/grandstander@6.0.2/files/grandstander-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Grandstander"; font-weight: 800; font-display: swap; src: url("https://cdn.jsdelivr.net/npm/@fontsource/grandstander@6.0.2/files/grandstander-latin-800-normal.woff2") format("woff2"); }
+
+/* ---------- Minimalist ---------- */
+:root {
+  --bg: #fff; --text: #161616; --muted: #6b6b6b; --line: #d9d9d9; --field: #fff; --chip: #f2f2f2;
+  --green: #161616; --red: #c62a19; --accent: #d8321f; --app: var(--bg); --on-app: var(--text);
+  --main: #161616; --on-main: #fff; --qty: transparent; --on-qty: var(--text);
+  --shelf: "Hanken Grotesk", system-ui, sans-serif; --words: "Hanken Grotesk", system-ui, sans-serif;
+  --heavy: 500; --round: 6px; --edge: 1px; --line-color: var(--text); --hill: #161616;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-design]), [data-design=minimal] { --bg: #121212; --text: #f2f2f2; --muted: #a3a3a3; --line: #383838; --field: #1b1b1b; --chip: #242424; --green: #f2f2f2; --red: #ff8a7c; --accent: #ff6b58; --main: #f2f2f2; --on-main: #121212; }
+}
+#home-head { padding: calc(env(safe-area-inset-top) + 56px) 28px 40px; }
+#home-head h1, #home-head p { margin: 0; font: 500 21px/1.3 var(--words); }
+#home-head p { color: var(--muted); }
+#home-head .day { margin: 0 0 6px -7px; font: 300 124px/.95 var(--shelf); letter-spacing: -.06em; color: var(--accent); }
+.tile-words { display: block; }
+[data-design=minimal] nav { gap: 0; padding: 0 28px; }
+[data-design=minimal] .tile { display: block; padding: 22px 0 24px; border-top: 1px solid var(--line); }
+[data-design=minimal] .tile-words { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+[data-design=minimal] .tile strong { font: 500 22px/1.2 var(--words); }
+[data-design=minimal] .tile b { font: 300 48px/1 var(--shelf); letter-spacing: -.03em; }
+[data-design=minimal] .tile b:empty { display: none; }
+[data-design=minimal] .tile span span { grid-column: 1 / 3; text-align: right; color: var(--muted); font-size: 15px; }
+[data-design=minimal] .tile b:empty + span { grid-column: 2; }
+[data-design=minimal] :is(.art, .initial) { display: none; }
+[data-design=minimal] .people .tile span span { grid-column: 1 / 3; text-align: left; }
+[data-design=minimal] .title h1 { font-weight: 500; font-size: 32px; }
+[data-design=minimal] .kilos strong { font-weight: 300; font-size: 112px; margin-left: -6px; letter-spacing: -.06em; }
+[data-design=minimal] .week-total strong { font-weight: 300; font-size: 56px; }
+[data-design=minimal] .primary { border-radius: 25px; }
+[data-design=minimal] .secondary { border-radius: 25px; }
+[data-design=minimal] .choices :is([aria-pressed=true], input:checked + span) { background: var(--main); color: var(--on-main); }
+[data-design=minimal] .square.over { background: var(--text); border-color: var(--text); color: var(--bg); }
+[data-design=minimal] .square.done { background: var(--line); border-color: var(--line); color: var(--text); }
+
+/* Shared by the three illustrated designs: apps as a grid of pictures */
+:is([data-design=nouveau], [data-design=azulejo], [data-design=house]) { color-scheme: light; --heavy: 400; --edge: 2px; }
+:is([data-design=nouveau], [data-design=azulejo], [data-design=house]) nav { grid-template-columns: 1fr 1fr; }
+:is([data-design=nouveau], [data-design=azulejo], [data-design=house]) .tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 200px; text-align: center; }
+.tile .art svg { display: block; width: 140px; max-width: 100%; }
+.tile .art { max-width: 100%; }
+
+/* ---------- Arte Nova ---------- */
+[data-design=nouveau] {
+  --bg: #dde9dc; --text: #14332f; --muted: #41584f; --line: #a9c0ae; --field: #f1f6ea; --chip: #c9dccb;
+  --green: #1f5a50; --red: #9b2f1f; --accent: #e0ae45; --app: #1f5a50; --on-app: #fbf6e6;
+  --main: #e0ae45; --on-main: #14332f; --qty: #e0ae45; --on-qty: #14332f; --line-color: #14332f;
+  --shelf: "Federo", Georgia, serif; --words: "Alegreya Sans", system-ui, sans-serif; --round: 14px;
+}
+[data-design=nouveau] body { font-size: 18px; }
+[data-design=nouveau] header { border-bottom: 3px solid var(--text); box-shadow: 0 5px 0 var(--accent); margin-bottom: 5px; border-radius: 0 0 28px 28px; }
+[data-design=nouveau] #home-head { position: relative; padding: calc(36.4% + env(safe-area-inset-top)) 16px 34px; text-align: center; }
+[data-design=nouveau] #home-head h1 { position: relative; font: 400 46px/1 var(--shelf); }
+[data-design=nouveau] #home-head p { position: relative; margin-top: 4px; font: 800 18px/1.3 var(--words); color: var(--text); }
+[data-design=nouveau] #home { position: relative; overflow: hidden; }
+[data-design=nouveau] .frame { position: absolute; left: 0; top: env(safe-area-inset-top); width: 100%; }
+[data-design=nouveau] .stems { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(100% - min(100vw, 620px) * .846 - env(safe-area-inset-top)); pointer-events: none; }
+[data-design=nouveau] #home nav { padding: 0 36px; }
+[data-design=nouveau] .tile { padding: 34px 10px 20px; border: 3px solid var(--text); border-radius: 74px 74px 14px 14px; outline: 2px solid var(--accent); outline-offset: -8px; background: var(--panel, #f3e3be); }
+[data-design=nouveau] .tile:focus-visible { outline: 4px solid var(--text); outline-offset: 3px; }
+[data-design=nouveau] .tile strong { margin: 6px 0 4px; font: 400 28px/1 var(--shelf); }
+[data-design=nouveau] .tile :is(b, span span) { font-size: 17px; font-weight: 800; }
+[data-design=nouveau] .goals { --panel: #c5ddd9; }
+[data-design=nouveau] .reading { --panel: #ebc9bc; }
+[data-design=nouveau] .weight { --panel: #d5cbea; }
+[data-design=nouveau] .initial { padding: 16px 0; font: 400 104px/1 var(--shelf); }
+[data-design=nouveau] #weight-now { position: relative; padding: 46px 16px 0; background: var(--app); color: #fbf6e6; text-align: center; margin-top: -36px; border-radius: 0 0 50% 50% / 0 0 46px 46px; border-bottom: 3px solid var(--text); box-shadow: 0 5px 0 var(--accent); min-height: 322px; }
+[data-design=nouveau] .hero { position: absolute; inset: 44px 0 auto; }
+[data-design=nouveau] .hero svg { display: block; width: 100%; max-width: 400px; margin: auto; }
+[data-design=nouveau] .kilos { position: relative; padding-top: 66px; font-size: 24px; }
+[data-design=nouveau] .kilos strong { display: block; font-size: 82px; font-weight: 400; line-height: .9; }
+[data-design=nouveau] #weight-now .note { position: relative; color: #fbf6e6; }
+[data-design=nouveau] #weight-now #weight-change { position: absolute; left: 20px; right: 20px; top: calc(100% + 14px); color: var(--text); font-size: 17px; }
+[data-design=nouveau] .weight-actions { padding-top: 76px; }
+[data-design=nouveau] #weight-chart { padding: 10px 8px 0; border: 3px solid var(--text); outline: 2px solid var(--accent); outline-offset: -8px; border-radius: 30px 30px 12px 12px; background: var(--field); }
+[data-design=nouveau] #weight-chart polyline { stroke: #5e9a7d; stroke-width: 4; }
+[data-design=nouveau] #weight-chart circle:not(.chosen) { display: none; }
+[data-design=nouveau] #weight-chart g circle:not(.chosen) { display: inline; }
+[data-design=nouveau] #weight-chart .goal-line { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
+[data-design=nouveau] :is(.primary, .secondary) { border: 3px solid var(--text); border-radius: 26px 10px; }
+[data-design=nouveau] dialog { border: 3px solid var(--text); border-radius: 34px 34px 14px 14px; background: var(--field); }
+
+/* ---------- Azulejo ---------- */
+[data-design=azulejo] {
+  --bg: #eef3fb; --text: #1b3f94; --muted: #3f4d6d; --line: #b9c9e6; --field: #fafcff; --chip: #d7e2f5;
+  --green: #1b3f94; --red: #a8321f; --accent: #f0b429; --app: #1b3f94; --on-app: #fafcff;
+  --main: #f0b429; --on-main: #14285e; --qty: #f0b429; --on-qty: #14285e; --line-color: #1b3f94;
+  --shelf: "IM Fell SC", Georgia, serif; --words: "Alegreya Sans", system-ui, sans-serif; --round: 0px;
+  --tiles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%23FAFCFF' d='M0 0h100v100H0z'/%3E%3Cg id='c'%3E%3Cpath d='M0 34A34 34 0 0 0 34 0H0Z' fill='%231B3F94'/%3E%3Cpath d='M0 25A25 25 0 0 0 25 0H0Z' fill='%23FAFCFF'/%3E%3Cpath d='M0 15A15 15 0 0 0 15 0H0Z' fill='%23F0B429'/%3E%3Cpath d='M34 34c6-4 8-10 4-14M34 34c-4 6-10 8-14 4' fill='none' stroke='%231B3F94' stroke-width='3'/%3E%3C/g%3E%3Cuse href='%23c' transform='rotate(90 50 50)'/%3E%3Cuse href='%23c' transform='rotate(180 50 50)'/%3E%3Cuse href='%23c' transform='rotate(270 50 50)'/%3E%3Cpath d='M50 50C40 36 42 22 50 12c8 10 10 24 0 38Z' transform='rotate(0 50 50)' fill='%236D92D2'/%3E%3Cpath d='M50 50C40 36 42 22 50 12c8 10 10 24 0 38Z' transform='rotate(45 50 50)' fill='%231B3F94'/%3E%3Cpath d='M50 50C40 36 42 22 50 12c8 10 10 24 0 38Z' transform='rotate(90 50 50)' fill='%236D92D2'/%3E%3Cpath d='M50 50C40 36 42 22 50 12c8 10 10 24 0 38Z' transform='rotate(135 50 50)' fill='%231B3F94'/%3E%3Cpath d='M50 50C40 36 42 22 50 12c8 10 10 24 0 38Z' transform='rotate(180 50 50)' fill='%236D92D2'/%3E%3Cpath d='M50 50C40 36 42 22 50 12c8 10 10 24 0 38Z' transform='rotate(225 50 50)' fill='%231B3F94'/%3E%3Cpath d='M50 50C40 36 42 22 50 12c8 10 10 24 0 38Z' transform='rotate(270 50 50)' fill='%236D92D2'/%3E%3Cpath d='M50 50C40 36 42 22 50 12c8 10 10 24 0 38Z' transform='rotate(315 50 50)' fill='%231B3F94'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%23F0B429'/%3E%3Cpath d='M0 0h100v100H0z' fill='none' stroke='%23C3D0E8' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+[data-design=azulejo] body { font-size: 18px; }
+[data-design=azulejo] #home, [data-design=azulejo] header { background: var(--tiles) 50% 0 / 65px; }
+[data-design=azulejo] header { padding-top: calc(env(safe-area-inset-top) + 22px); padding-bottom: 22px; border-bottom: 5px solid var(--text); }
+[data-design=azulejo] .title { margin: 0; padding: 4px 14px; background: var(--app); outline: 2px solid var(--accent); outline-offset: -6px; min-height: 64px; }
+[data-design=azulejo] .title .back { margin-left: -6px; }
+[data-design=azulejo] .title h1 { font-size: 34px; }
+[data-design=azulejo] #add-form { margin-top: 12px; }
+[data-design=azulejo] #home-head { margin: calc(env(safe-area-inset-top) + 60px) 24px 18px; padding: 32px 16px 28px; background: var(--app); outline: 2px solid var(--accent); outline-offset: -10px; text-align: center; }
+[data-design=azulejo] #home-head h1 { margin: 6px 0 8px; font: 400 38px/1 var(--shelf); color: #fafcff; overflow-wrap: anywhere; }
+[data-design=azulejo] #home-head p { font: 800 17px/1.2 var(--words); color: #ffd678; }
+[data-design=azulejo] #home-head .log { font: 400 23px/1 "IM Fell", Georgia, serif; color: #fafcff; }
+[data-design=azulejo] #home nav { gap: 12px; padding: 0 24px; }
+[data-design=azulejo] .tile { padding: 28px 12px 22px; border: 5px solid var(--text); outline: 2px solid var(--accent); outline-offset: -12px; background: var(--field); }
+[data-design=azulejo] .tile:focus-visible { outline: 4px solid #14285e; outline-offset: 2px; }
+[data-design=azulejo] .tile strong { margin: 8px 0 4px; font: 400 26px/1 var(--shelf); }
+[data-design=azulejo] .tile :is(b, span span) { font-size: 16px; font-weight: 800; color: var(--muted); }
+[data-design=azulejo] .initial { padding: 10px 0; font: 400 104px/1 var(--shelf); }
+[data-design=azulejo] #home footer { margin: 18px 24px 60px; padding: 0 16px; background: var(--field); border: 3px solid var(--text); color: var(--text); }
+[data-design=azulejo] .kilos strong { font: 400 88px/.95 "IM Fell", Georgia, serif; }
+[data-design=azulejo] #weight-chart { border: 3px solid var(--text); background: var(--field); }
+[data-design=azulejo] #weight-chart polyline { stroke-width: 3.5; stroke-dasharray: 1 7; }
+[data-design=azulejo] #weight-chart circle:not(.chosen) { r: 3px; fill: #c4452f; stroke: none; }
+[data-design=azulejo] #weight-chart .goal-line { stroke-dasharray: none; }
+[data-design=azulejo] dialog { border: 5px solid var(--text); outline: 2px solid var(--accent); outline-offset: -12px; padding: 30px 26px; }
+
+/* ---------- The house ---------- */
+[data-design=house] {
+  --bg: #fffdf6; --text: #2b2350; --muted: #5a5180; --line: #ddd6ee; --field: #fff; --chip: #efebfa;
+  --green: #2f6662; --red: #b5321a; --accent: #e8583b; --on-app: #2b2350; --main: #ffd166; --on-main: #2b2350;
+  --qty: #ffd166; --on-qty: #2b2350; --line-color: #2f6662; --round: 16px; --heavy: 800;
+  --shelf: "Grandstander", system-ui, sans-serif; --words: "Grandstander", system-ui, sans-serif;
+}
+[data-design=house], [data-design=house] .groceries { --app: #ffd166; }
+[data-design=house] .goals { --app: #9ed8c6; }
+[data-design=house] .reading { --app: #f2a7b5; }
+[data-design=house] .weight { --app: #a9c7f2; }
+[data-design=house] #home { background: #5b56a8; }
+[data-design=house] #home-head { padding: calc(env(safe-area-inset-top) + 54px) 0 0; color: #fffdf6; }
+[data-design=house] #home-head h1 { padding: 0 24px; font: 800 34px/1.1 var(--shelf); }
+[data-design=house] #home-head p { padding: 0 24px; font: 500 18px/1.3 var(--words); color: #fffdf6; }
+[data-design=house] .roof { display: block; width: 100%; margin-bottom: -2.6%; }
+[data-design=house] #home nav { gap: 10px; margin: 0 7.7%; padding: 10px; background: #fffdf6; }
+[data-design=house] .tile { min-height: 0; padding: 0 0 8px; align-items: stretch; justify-content: flex-start; background: #fffdf6; text-align: left; }
+[data-design=house] .tile .art { background: var(--app); }
+[data-design=house] .tile .art svg { width: 100%; }
+[data-design=house] .tile strong { margin: 8px 0 2px; font: 800 21px/1.05 var(--shelf); }
+[data-design=house] .tile .tile-words { padding: 0 4px 0 8px; }
+[data-design=house] .tile :is(b, span span) { font-size: 15px; font-weight: 800; color: var(--muted); }
+[data-design=house] #home > main { flex: none; }
+[data-design=house] .garden { display: block; width: 100%; }
+[data-design=house] .garden { margin-bottom: -1px; }
+[data-design=house] #home footer { flex: 1; align-items: flex-start; background: #2f6662; color: #fffdf6; }
+[data-design=house] .people .tile { border-radius: 16px; overflow: hidden; background: var(--chip); }
+[data-design=house] .initial { width: auto; padding: 22px 0 6px; background: var(--app); font: 800 104px/1 var(--shelf); text-align: center; }
+[data-design=house] #weight-now { margin: 18px 16px 0; padding: 18px 16px 20px; border-radius: 40px; background: var(--app); text-align: center; }
+[data-design=house] .hero { padding: 14px 14px 0; border-radius: 30px 30px 0 0; background: #fffdf6; }
+[data-design=house] .hero svg { display: block; width: 100%; max-width: 270px; margin: auto; }
+[data-design=house] .kilos { padding: 8px 0 12px; border-radius: 0 0 30px 30px; background: #fffdf6; }
+[data-design=house] .kilos strong { font-size: 58px; }
+[data-design=house] #weight-now .note { margin-top: 10px; color: var(--text); }
+[data-design=house] #weight-chart polyline { stroke-width: 4; }
+[data-design=house] #weight-chart .goal-line { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 8 7; }

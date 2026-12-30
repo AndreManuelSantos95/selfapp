@@ -1,17 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-design="minimal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SelfApp</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#ffd21e">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SelfApp">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="designs.css?v=6">
+<script src="design.js?v=6"></script>
 </head>
 <body>
 
@@ -27,23 +29,17 @@
 </main>
 
 <div id="home" class="page" hidden>
-  <div class="home-head"><h1>Home</h1><p id="today"></p></div>
+  <label class="design" aria-label="Design"><select id="design"></select></label>
+  <div id="home-head"></div>
   <main>
     <nav aria-label="Apps">
-      <a class="tile groceries" href="#groceries">
-        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 26h48l-5 27H13zM20 26l9-16M44 26l-9-16M24 34v11M32 34v11M40 34v11"/></svg>
-        <span><strong>Groceries</strong><span id="home-groceries"></span></span>
-      </a>
-      <a class="tile goals" href="#goals">
-        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 58V8M14 11h36l-9 12 9 12H14"/></svg>
-        <span><strong>Year goals</strong><span id="home-goals"></span></span>
-      </a>
-      <a class="tile reading" href="#reading">
-        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 16c-6-6-15-7-24-6v40c9-1 18 0 24 6 6-6 15-7 24-6V10c-9-1-18 0-24 6zM32 16v40"/></svg>
-        <span><strong>Reading</strong><span id="home-reading"></span></span>
-      </a>
+      <a class="tile groceries" href="#groceries"><span class="art" data-art="groceries"></span><span class="tile-words"><strong>Groceries</strong><b id="home-groceries-value"></b> <span id="home-groceries"></span></span></a>
+      <a class="tile goals" href="#goals"><span class="art" data-art="goals"></span><span class="tile-words"><strong>Year goals</strong><b id="home-goals-value"></b> <span id="home-goals"></span></span></a>
+      <a class="tile reading" href="#reading"><span class="art" data-art="reading"></span><span class="tile-words"><strong>Reading</strong><b id="home-reading-value"></b> <span id="home-reading"></span></span></a>
+      <a class="tile weight" href="#weight"><span class="art" data-art="weight"></span><span class="tile-words"><strong>Weight</strong><b id="home-weight-value"></b> <span id="home-weight"></span></span></a>
     </nav>
   </main>
+  <div id="home-foot"></div>
   <footer><button id="sign-out" class="text">Sign out</button></footer>
 </div>
 
@@ -112,6 +108,37 @@
   <footer><span id="reading-status" role="status"></span></footer>
 </div>
 
+<div id="weight" class="page weight" hidden>
+  <header>
+    <div class="title"><a id="weight-back" class="back" href="#" aria-label="Back to Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></a><h1 id="weight-title" data-title="Weight">Weight</h1></div>
+  </header>
+  <main>
+    <nav id="weight-people" class="people" aria-label="Names"></nav>
+    <div id="weight-person" hidden>
+      <p id="weight-missing" class="empty">Weight is not set up yet: run weight.sql in Supabase.</p>
+      <div id="weight-ready">
+        <p id="weight-empty" class="empty">No weight yet. Add the first one below.</p>
+        <div id="weight-now">
+          <div id="weight-hero" class="hero"></div>
+          <p class="kilos"><strong id="weight-kg"></strong> kg</p>
+          <p id="weight-when" class="note"></p>
+          <p id="weight-change"></p>
+        </div>
+        <div class="pad weight-actions"><button id="weight-add" class="primary">Add weight</button><button id="weight-goal-open" class="secondary"></button></div>
+        <div id="weight-history">
+          <div id="weight-ranges" class="choices" role="group" aria-label="Period"></div>
+          <p id="weight-chosen" class="chosen-day" role="status"></p>
+          <div id="weight-chart"></div>
+          <div class="section-head"><h2>All weights</h2></div>
+          <ul id="weight-list" class="entries"></ul>
+          <button id="weight-more" class="text"></button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer><span id="weight-status" role="status"></span></footer>
+</div>
+
 <dialog id="editor" aria-labelledby="editor-title">
   <form id="edit-form">
     <h2 id="editor-title">Edit item</h2>
@@ -147,6 +174,29 @@
   </form>
 </dialog>
 
+<dialog id="weight-editor" class="weight" aria-labelledby="weight-dialog-title">
+  <form id="weight-form">
+    <h2 id="weight-dialog-title"></h2>
+    <label class="big-number"><span>Weight in kg</span> <input id="weight-amount" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="0.0" required></label>
+    <div id="weight-days" class="choices" role="group" aria-label="Day"><button type="button" data-ago="0">Today</button><button type="button" data-ago="1">Yesterday</button><button type="button" data-ago="2">2 days ago</button></div>
+    <label>Another day <input id="weight-date" type="date" required></label>
+    <p id="weight-hint" class="note"></p>
+    <p id="weight-error" class="error" role="alert"></p>
+    <button class="primary">Save</button>
+    <div class="row"><button type="button" id="weight-delete" class="text danger">Delete</button><button type="button" class="text" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="weight-goal-editor" class="weight" aria-labelledby="weight-goal-title">
+  <form id="weight-goal-form">
+    <h2 id="weight-goal-title">Weight goal</h2>
+    <label class="big-number"><span>Goal in kg</span> <input id="weight-goal-kg" inputmode="decimal" autocomplete="off" maxlength="6" placeholder="0.0" required></label>
+    <p id="weight-goal-error" class="error" role="alert"></p>
+    <button class="primary">Save</button>
+    <div class="row"><button type="button" id="weight-goal-delete" class="text danger">Remove goal</button><button type="button" class="text" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
 <dialog id="book-editor" class="reading" aria-labelledby="book-heading">
   <form id="book-edit">
     <div class="book-top"><h2 id="book-heading"></h2><label class="cover-pick"><span id="book-cover"></span><span class="text">Change photo</span><input id="cover-photo" type="file" accept="image/*"></label></div>
@@ -167,13 +217,14 @@
 
 <div id="toast" role="status" hidden><span></span><button class="text">Undo</button></div>
 
-<script src="config.js?v=4"></script>
-<script src="lib/supabase.js?v=4"></script>
-<script src="app.js?v=4"></script>
-<script src="groceries.js?v=4"></script>
-<script src="store.js?v=4"></script>
-<script src="goals.js?v=4"></script>
-<script src="reading.js?v=4"></script>
-<script src="start.js?v=4"></script>
+<script src="config.js?v=6"></script>
+<script src="lib/supabase.js?v=6"></script>
+<script src="app.js?v=6"></script>
+<script src="groceries.js?v=6"></script>
+<script src="store.js?v=6"></script>
+<script src="goals.js?v=6"></script>
+<script src="reading.js?v=6"></script>
+<script src="weight.js?v=6"></script>
+<script src="start.js?v=6"></script>
 </body>
 </html>
