@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 
@@ -34,12 +34,20 @@
         <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 26h48l-5 27H13zM20 26l9-16M44 26l-9-16M24 34v11M32 34v11M40 34v11"/></svg>
         <span><strong>Groceries</strong><span id="home-groceries"></span></span>
       </a>
+      <a class="tile goals" href="#goals">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 58V8M14 11h36l-9 12 9 12H14"/></svg>
+        <span><strong>Year goals</strong><span id="home-goals"></span></span>
+      </a>
+      <a class="tile reading" href="#reading">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 16c-6-6-15-7-24-6v40c9-1 18 0 24 6 6-6 15-7 24-6V10c-9-1-18 0-24 6zM32 16v40"/></svg>
+        <span><strong>Reading</strong><span id="home-reading"></span></span>
+      </a>
     </nav>
   </main>
   <footer><button id="sign-out" class="text">Sign out</button></footer>
 </div>
 
-<div id="groceries" class="page" hidden>
+<div id="groceries" class="page groceries" hidden>
   <header>
     <div class="title"><a class="back" href="#" aria-label="Back to Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></a><h1>Groceries</h1><span id="count" aria-live="polite"></span></div>
     <form id="add-form">
@@ -63,6 +71,47 @@
   <footer><span id="status" role="status"></span></footer>
 </div>
 
+<div id="goals" class="page goals" hidden>
+  <header>
+    <div class="title"><a id="goals-back" class="back" href="#" aria-label="Back to Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></a><h1 id="goals-title" data-title="Year goals">Year goals</h1></div>
+  </header>
+  <main>
+    <nav id="goals-people" class="people" aria-label="Names"></nav>
+    <div id="goals-person" hidden>
+      <div id="goals-year-nav" class="year"><button id="goals-previous" aria-label="Previous year">‹</button><strong id="goals-year"></strong><button id="goals-next" aria-label="Next year">›</button></div>
+      <p id="goals-empty" class="empty">No goals yet. Add the first one below.</p>
+      <div id="goals-list"></div>
+      <p id="goals-key" class="key"><span><i class="square done">✓</i> Done</span><span><i class="square over">+</i> Extra</span><span><i class="square missed" style="--part:40%">×</i> Missed</span><span><i class="square current" style="--part:40%"></i> This week</span></p>
+      <div class="pad"><button id="goal-new" class="secondary">Add a goal</button></div>
+    </div>
+  </main>
+  <footer><span id="goals-status" role="status"></span></footer>
+</div>
+
+<div id="reading" class="page reading" hidden>
+  <header>
+    <div class="title"><a id="reading-back" class="back" href="#" aria-label="Back to Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></a><h1 id="reading-title" data-title="Reading">Reading</h1></div>
+  </header>
+  <main>
+    <nav id="reading-people" class="people" aria-label="Names"></nav>
+    <div id="reading-person" hidden>
+      <form id="book-form" class="find">
+        <input id="book-search" type="search" aria-label="Title, author or ISBN" placeholder="Title, author or ISBN" autocomplete="off" enterkeyhint="search">
+        <button>Find</button>
+      </form>
+      <div class="pad"><label class="secondary">Use a photo<input id="book-photo" type="file" accept="image/*"></label><p class="note">Photograph the barcode on the back to look the book up.</p></div>
+      <section id="book-results" hidden>
+        <p id="book-message" role="status"></p>
+        <ul id="book-found" class="list"></ul>
+        <div class="row pad"><button id="book-by-hand" class="text">Add by hand</button><button id="book-close" class="text">Close</button></div>
+      </section>
+      <p id="reading-empty" class="empty">No books yet. Find one above to start the list.</p>
+      <div id="reading-list"></div>
+    </div>
+  </main>
+  <footer><span id="reading-status" role="status"></span></footer>
+</div>
+
 <dialog id="editor" aria-labelledby="editor-title">
   <form id="edit-form">
     <h2 id="editor-title">Edit item</h2>
@@ -73,12 +122,58 @@
     <div class="row"><button type="button" id="edit-remove" class="text danger">Remove from list</button><button type="button" id="edit-cancel" class="text">Cancel</button></div>
   </form>
 </dialog>
+<dialog id="entry-editor" class="goals" aria-labelledby="entry-title">
+  <form id="entry-form">
+    <h2 id="entry-title"></h2>
+    <label><span id="entry-unit"></span> <input id="entry-amount" inputmode="decimal" autocomplete="off" maxlength="8" required></label>
+    <div id="entry-days" class="choices" role="group" aria-label="Day"><button type="button" data-ago="0">Today</button><button type="button" data-ago="1">Yesterday</button><button type="button" data-ago="2">2 days ago</button></div>
+    <label>Date <input id="entry-date" type="date" required></label>
+    <p id="entry-error" class="error" role="alert"></p>
+    <button class="primary">Save</button>
+    <div class="row"><button type="button" id="entry-delete" class="text danger">Delete</button><button type="button" class="text" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="goal-editor" class="goals" aria-labelledby="goal-title">
+  <form id="goal-form">
+    <h2 id="goal-title"></h2>
+    <label>Goal <input id="goal-name" maxlength="60" placeholder="Run" pattern=".*\S.*" required></label>
+    <div class="pair"><label>Every week <input id="goal-target" inputmode="decimal" maxlength="8" placeholder="40" autocomplete="off" required></label><label>Unit <input id="goal-unit" maxlength="20" placeholder="km" pattern=".*\S.*" autocapitalize="none" required></label></div>
+    <label>Starts on <input id="goal-start" type="date" required></label>
+    <p id="goal-hint" class="note">A new amount also changes the result of past weeks.</p>
+    <p id="goal-error" class="error" role="alert"></p>
+    <button class="primary">Save</button>
+    <div class="row"><button type="button" id="goal-delete" class="text danger">Delete goal</button><button type="button" class="text" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="book-editor" class="reading" aria-labelledby="book-heading">
+  <form id="book-edit">
+    <div class="book-top"><h2 id="book-heading"></h2><div id="book-cover"></div></div>
+    <p id="book-hint" class="note"></p>
+    <label>Title <input id="book-title" maxlength="300" required></label>
+    <label>Author <input id="book-author" maxlength="300"></label>
+    <fieldset class="choices"><legend>Status</legend><label><input type="radio" name="status" value="read"><span>Read</span></label><label><input type="radio" name="status" value="reading"><span>In progress</span></label><label><input type="radio" name="status" value="bought"><span>Bought</span></label><label><input type="radio" name="status" value="wishlist"><span>Wishlist</span></label></fieldset>
+    <div id="book-read">
+      <label>Finished on, if you know it <input id="book-finished" type="date"></label>
+      <p class="label" id="rating-label">Rating</p>
+      <div id="book-rating" role="group" aria-labelledby="rating-label"><button type="button" value="1" aria-label="1 star">☆</button><button type="button" value="2" aria-label="2 stars">☆</button><button type="button" value="3" aria-label="3 stars">☆</button><button type="button" value="4" aria-label="4 stars">☆</button><button type="button" value="5" aria-label="5 stars">☆</button></div>
+      <label>Opinion in one line <input id="book-opinion" maxlength="200" placeholder="What stayed with you?"></label>
+    </div>
+    <button class="primary">Save</button>
+    <div class="row"><button type="button" id="book-delete" class="text danger">Remove book</button><button type="button" class="text" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
 <div id="toast" role="status" hidden><span></span><button class="text">Undo</button></div>
 
-<script src="config.js"></script>
-<script src="lib/supabase.js"></script>
-<script src="app.js"></script>
-<script src="groceries.js"></script>
-<script src="start.js"></script>
+<script src="config.js?v=3"></script>
+<script src="lib/supabase.js?v=3"></script>
+<script src="app.js?v=3"></script>
+<script src="groceries.js?v=3"></script>
+<script src="store.js?v=3"></script>
+<script src="goals.js?v=3"></script>
+<script src="reading.js?v=3"></script>
+<script src="start.js?v=3"></script>
 </body>
 </html>

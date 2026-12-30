@@ -33,8 +33,7 @@ const installed = navigator.standalone || matchMedia("(display-mode: standalone)
 
 function showLogin() {
   localStorage.removeItem("signedIn");
-  $("home").hidden = true;
-  $("groceries").hidden = true;
+  for (const page of document.querySelectorAll(".page")) page.hidden = true;
   $("login").hidden = false;
   $("install-hint").hidden = installed || !/iPhone|iPad/.test(navigator.userAgent);
 }
@@ -47,7 +46,7 @@ function showApp() {
   showToday();
   render();
   openPage();
-  if (db) { listen(); sync(); }
+  if (db) { listen(); syncAll(); }
 }
 
 $("login-form").onsubmit = async (event) => {
@@ -64,21 +63,33 @@ $("login-form").onsubmit = async (event) => {
 };
 
 $("sign-out").onclick = async () => {
-  if (queue.length) return toast("Changes are still waiting. Go online first.");
+  if (queue.length || family.queue.length) return toast("Changes are still waiting. Go online first.");
   await db.auth.signOut({ scope: "local" });
   await db.removeAllChannels();
   channel = null;
   items = {};
   persist();
+  family.rows = { people: [], books: [], goals: [], goal_entries: [] };
+  family.versions = {};
+  saveFamily();
   showLogin();
 };
 
-// Each app on the home screen is a section in index.html, opened by its #name.
+function syncAll() {
+  sync();
+  syncFamily();
+}
+
+// Each app on the home screen is a section in index.html, opened by its #name, then #name/person.
 function openPage() {
   if (!$("login").hidden) return;
-  $("home").hidden = location.hash === "#groceries";
-  $("groceries").hidden = !$("home").hidden;
-  $("editor").close();
+  const open = document.querySelector(`.page[id="${CSS.escape(location.hash.slice(1).split("/")[0])}"]`) ?? $("home");
+  for (const page of document.querySelectorAll(".page")) page.hidden = page !== open;
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+  closeResults();
+  goalYear = null;
+  for (const goal of Object.keys(chosenWeek)) delete chosenWeek[goal];
+  renderFamily();
   $("toast").hidden = true;
   scrollTo(0, 0);
 }

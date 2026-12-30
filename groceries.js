@@ -74,8 +74,12 @@ async function sync() {
 
 function listen() {
   if (channel) return;
-  channel = db.channel("groceries")
+  channel = db.channel("family")
     .on("postgres_changes", { event: "*", schema: "public", table: "grocery_items" }, sync)
+    .on("postgres_changes", { event: "*", schema: "public", table: "people" }, syncFamily)
+    .on("postgres_changes", { event: "*", schema: "public", table: "books" }, syncFamily)
+    .on("postgres_changes", { event: "*", schema: "public", table: "goals" }, syncFamily)
+    .on("postgres_changes", { event: "*", schema: "public", table: "goal_entries" }, syncFamily)
     .subscribe();
 }
 

@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone so it opens without signal.
 const CACHE = "selfapp";
-const FILES = ["./", "styles.css", "app.js", "groceries.js", "start.js", "config.js", "manifest.webmanifest", "lib/supabase.js",
+const FILES = ["./", "styles.css", "app.js", "groceries.js", "store.js", "goals.js", "reading.js", "start.js", "config.js", "manifest.webmanifest", "lib/supabase.js",
   "lib/barlow-condensed-latin-600-normal.woff2", "icons/icon-180.png", "icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -14,7 +14,7 @@ self.addEventListener("fetch", (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const fresh = fetch(event.request.url, { cache: "no-cache" }).then((response) => {
-      if (response.ok) cache.put(event.request, response.clone());
+      if (response.ok) cache.put(event.request.url.split("?")[0], response.clone());
       return response;
     });
     const saved = await cache.match(event.request, { ignoreSearch: true });
