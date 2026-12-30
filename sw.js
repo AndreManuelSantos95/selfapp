@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone so it opens without signal.
 const CACHE = "selfapp";
-const FILES = ["./", "styles.css", "app.js", "config.js", "manifest.webmanifest", "lib/supabase.js",
+const FILES = ["./", "styles.css", "app.js", "groceries.js", "start.js", "config.js", "manifest.webmanifest", "lib/supabase.js",
   "lib/barlow-condensed-latin-600-normal.woff2", "icons/icon-180.png", "icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {

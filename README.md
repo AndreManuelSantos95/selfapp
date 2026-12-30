@@ -1,6 +1,6 @@
 # SelfApp
 
-A shared grocery list for two iPhones. The app is hosted on GitHub Pages and the list is stored in Supabase. Both are free.
+Our family home screen, with a shared grocery list as its first app. The app is hosted on GitHub Pages and the list is stored in Supabase. Both are free.
 
 ## Set up (once, on a computer)
 
@@ -27,7 +27,10 @@ A shared grocery list for two iPhones. The app is hosted on GitHub Pages and the
 - Supabase pauses free projects after about a week with little use and emails you first. Resume it from the Supabase dashboard; the list is kept.
 
 ## Files
-- `index.html`, `styles.css`, `app.js`: the app
+- `index.html`, `styles.css`: the screens
+- `app.js`: sign-in, moving between screens and shared helpers
+- `groceries.js`: the grocery list
+- `start.js`: starts the app
 - `config.js`: the connection to your database
 - `sw.js`: lets the app open without signal
 - `supabase/schema.sql`: tables and access rules
