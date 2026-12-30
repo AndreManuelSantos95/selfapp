@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 
@@ -99,7 +99,7 @@
         <input id="book-search" type="search" aria-label="Title, author or ISBN" placeholder="Title, author or ISBN" autocomplete="off" enterkeyhint="search">
         <button>Find</button>
       </form>
-      <div class="pad"><label class="secondary">Use a photo<input id="book-photo" type="file" accept="image/*"></label><p class="note">Photograph the barcode on the back to look the book up.</p></div>
+      <div class="pad"><label class="secondary">Use a photo<input id="book-photo" type="file" accept="image/*"></label><p class="note">Photograph the front cover, or the barcode on the back.</p></div>
       <section id="book-results" hidden>
         <p id="book-message" role="status"></p>
         <ul id="book-found" class="list"></ul>
@@ -149,7 +149,7 @@
 
 <dialog id="book-editor" class="reading" aria-labelledby="book-heading">
   <form id="book-edit">
-    <div class="book-top"><h2 id="book-heading"></h2><div id="book-cover"></div></div>
+    <div class="book-top"><h2 id="book-heading"></h2><label class="cover-pick"><span id="book-cover"></span><span class="text">Change photo</span><input id="cover-photo" type="file" accept="image/*"></label></div>
     <p id="book-hint" class="note"></p>
     <label>Title <input id="book-title" maxlength="300" required></label>
     <label>Author <input id="book-author" maxlength="300"></label>
@@ -167,13 +167,13 @@
 
 <div id="toast" role="status" hidden><span></span><button class="text">Undo</button></div>
 
-<script src="config.js?v=3"></script>
-<script src="lib/supabase.js?v=3"></script>
-<script src="app.js?v=3"></script>
-<script src="groceries.js?v=3"></script>
-<script src="store.js?v=3"></script>
-<script src="goals.js?v=3"></script>
-<script src="reading.js?v=3"></script>
-<script src="start.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="lib/supabase.js?v=4"></script>
+<script src="app.js?v=4"></script>
+<script src="groceries.js?v=4"></script>
+<script src="store.js?v=4"></script>
+<script src="goals.js?v=4"></script>
+<script src="reading.js?v=4"></script>
+<script src="start.js?v=4"></script>
 </body>
 </html>

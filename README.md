@@ -32,7 +32,7 @@ Our family home screen, with a shared grocery list as its first app. The app is 
 - `groceries.js`: the grocery list
 - `store.js`: saves and syncs the data for Goals and Reading
 - `goals.js`: year goals, week by week
-- `reading.js`: books, with lookup in Open Library
+- `reading.js`: books, with lookup in Apple Books and Open Library
 - `start.js`: starts the app
 - `config.js`: the connection to your database
 - `sw.js`: lets the app open without signal

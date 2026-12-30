@@ -1,6 +1,6 @@
 "use strict";
 
-// Reading: books per person. Titles and covers come from Open Library, a free public catalogue.
+// Reading: books per person. Titles and covers come from Apple Books and Open Library, both free.
 const STATUSES = { reading: "In progress", bought: "Bought", wishlist: "Wishlist", read: "Read" };
 const sameText = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
@@ -58,10 +58,22 @@ function renderReading() {
 
 const asIsbn = (text) => /^(97[89]\d{10}|\d{9}[\dX])$/i.test(text.replace(/[\s-]/g, "")) ? text.replace(/[\s-]/g, "") : "";
 
-async function findBooks(text) {
+const words = (text) => sameText(text).match(/[\p{L}\p{N}]+/gu) ?? [];
+
+async function askAppleBooks(text) {
+  // The Portuguese store knows many Portuguese editions, but only by title and author, not by barcode.
+  const response = await fetch(`https://itunes.apple.com/search?${new URLSearchParams({ term: text, country: "pt", media: "ebook", limit: 10, from: location.host })}`);
+  if (!response.ok) throw new Error(`Apple Books answered ${response.status}`);
+  return (await response.json()).results.map((book) => ({
+    title: book.trackName.slice(0, 300), author: book.artistName.slice(0, 300),
+    cover: (book.artworkUrl100 ?? "").replace("100x100bb", "300x300bb"),
+  }));
+}
+
+async function askOpenLibrary(text) {
   const isbn = asIsbn(text);
   const response = await fetch(`https://openlibrary.org/search.json?${new URLSearchParams({
-    q: isbn ? `isbn:${isbn}` : text, limit: 8, fields: "title,author_name,cover_i,editions,editions.title,editions.cover_i",
+    q: isbn ? `isbn:${isbn}` : text, limit: 10, fields: "title,author_name,cover_i,editions,editions.title,editions.cover_i",
   })}`);
   if (!response.ok) throw new Error(`Open Library answered ${response.status}`);
   return (await response.json()).docs.map((work) => {
@@ -73,6 +85,23 @@ async function findBooks(text) {
       cover: cover > 0 ? `https://covers.openlibrary.org/b/id/${cover}-M.jpg` : "",
     };
   });
+}
+
+async function findBooks(text) {
+  const answers = await Promise.allSettled(asIsbn(text) ? [askOpenLibrary(text)] : [askAppleBooks(text), askOpenLibrary(text)]);
+  for (const { reason } of answers) if (reason) console.error(reason);
+  if (answers.every(({ status }) => status === "rejected")) throw answers[0].reason;
+  return answers.flatMap(({ value }) => value ?? []);
+}
+
+// One line per book, keeping the version that has a cover.
+function withoutDoubles(books) {
+  const kept = new Map();
+  for (const book of books) {
+    const key = `${words(book.title).join(" ")} ${words(book.author).sort().join(" ")}`;
+    if (!kept.has(key) || !kept.get(key).cover && book.cover) kept.set(key, book);
+  }
+  return [...kept.values()];
 }
 
 let search = 0;
@@ -93,9 +122,11 @@ async function searchBooks(text) {
   const current = ++search;
   showResults("Searching", [], asIsbn(text) ? "" : text);
   try {
-    const books = await findBooks(text);
+    const books = withoutDoubles(await findBooks(text));
     if (current !== search) return;
-    showResults(books.length ? "Tap the right book" : "No book found. Check the spelling, or add it by hand.", books, asIsbn(text) ? "" : text);
+    showResults(books.length ? "Tap the right book"
+      : asIsbn(text) ? "The barcode is fine, but the free catalogues do not know this edition. Photograph the front cover, or type the title."
+      : "No book found. Check the spelling, or add it by hand.", books.slice(0, 12), asIsbn(text) ? "" : text);
   } catch (error) {
     console.error(error);
     if (current === search) showResults("The book search is not reachable now. You can still add it by hand.", [], asIsbn(text) ? "" : text);
@@ -107,31 +138,146 @@ $("book-form").onsubmit = (event) => {
   if ($("book-search").value.trim()) searchBooks($("book-search").value.trim());
 };
 
-/* ---------- Photo: read the barcode, or keep the picture as the cover ---------- */
+/* ---------- Photo: read the barcode, or the title on the front cover ---------- */
 
-// Downloaded only when a photo is used. The hashes make sure nobody has changed the files.
-const SCANNER = "https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.9/dist/";
-let scanner;
-function loadScanner() {
-  scanner ??= (async () => {
+// These readers are downloaded only when a photo is used. The hashes make sure nobody has changed the files.
+const CDN = "https://cdn.jsdelivr.net/npm/";
+
+function loadScript(file, integrity) {
+  return new Promise((resolve, reject) => {
     const script = el("script");
-    script.src = `${SCANNER}iife/reader/index.js`;
-    script.integrity = "sha384-4bgR7L4gLLFj4JAqkIitb1UdvY6YljSWi2e40joYsNNWINRFTKQuWvMBMVIeFOgh";
-    script.crossOrigin = "anonymous";
-    await new Promise((resolve, reject) => { script.onload = resolve; script.onerror = reject; document.head.append(script); });
-    const file = await fetch(`${SCANNER}reader/zxing_reader.wasm`, { integrity: "sha384-e1dVFHrX4R8BrSuqYyKC65taezRJ6znlrUR+y30+08/evqUQM6lF441rMNJmrBbu" });
-    await ZXingWASM.prepareZXingModule({ overrides: { wasmBinary: await file.arrayBuffer() }, fireImmediately: true });
-  })();
-  scanner.catch(() => { scanner = undefined; });
-  return scanner;
+    Object.assign(script, { src: CDN + file, integrity, crossOrigin: "anonymous", onload: resolve, onerror: reject });
+    document.head.append(script);
+  });
+}
+async function loadFile(file, integrity) {
+  const response = await fetch(CDN + file, { integrity });
+  if (!response.ok) throw new Error(`${file} answered ${response.status}`);
+  return response.arrayBuffer();
+}
+const asScript = (file) => URL.createObjectURL(new Blob([file], { type: "text/javascript" }));
+
+// Starts something once. If it fails, the next use tries again.
+function once(start) {
+  let running;
+  return () => {
+    running ??= start().catch((error) => { running = undefined; throw error; });
+    return running;
+  };
 }
 
-function drawPhoto(image, longest) {
+const loadBarcodeReader = once(async () => {
+  await loadScript("zxing-wasm@3.1.9/dist/iife/reader/index.js", "sha384-4bgR7L4gLLFj4JAqkIitb1UdvY6YljSWi2e40joYsNNWINRFTKQuWvMBMVIeFOgh");
+  await ZXingWASM.prepareZXingModule({
+    overrides: { wasmBinary: await loadFile("zxing-wasm@3.1.9/dist/reader/zxing_reader.wasm", "sha384-e1dVFHrX4R8BrSuqYyKC65taezRJ6znlrUR+y30+08/evqUQM6lF441rMNJmrBbu") },
+    fireImmediately: true,
+  });
+});
+
+const loadTextReader = once(async () => {
+  const [worker, core] = await Promise.all([
+    loadFile("tesseract.js@7.0.0/dist/worker.min.js", "sha384-iUyp1FxLBc4DYaSwxT1/G6elMdSh3vvQffNSmMiySoXDpk2XfS9ZcM4RjPSiqiw3"),
+    loadFile("tesseract.js-core@7.0.0/tesseract-core-simd-lstm.wasm.js", "sha384-1PHRxr8cs/w6IDh6HZYHEHS+Li9cfjahWYKnioD1xvjs7wZD20qpwhD2+ZvhDmHU"),
+    loadScript("tesseract.js@7.0.0/dist/tesseract.min.js", "sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM"),
+  ]);
+  return Tesseract.createWorker("por", 1, {
+    // The reader only accepts a core address that ends in "js".
+    workerPath: asScript(worker), corePath: `${asScript(core)}#js`, workerBlobURL: false,
+    langPath: `${CDN}@tesseract.js-data/por@1.0.0/4.0.0_best_int`,
+  });
+});
+
+function within(seconds, promise) {
+  return Promise.race([promise, new Promise((resolve, reject) => { setTimeout(reject, seconds * 1000, new Error("This took too long")); })]);
+}
+
+async function openPhoto(file) {
+  const image = new Image();
+  image.src = URL.createObjectURL(file);
+  try {
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(image.src);
+  }
+}
+
+function drawPhoto(image, longest, turn = 0) {
   const canvas = el("canvas"), scale = Math.min(1, longest / Math.max(image.naturalWidth, image.naturalHeight));
-  canvas.width = Math.round(image.naturalWidth * scale);
-  canvas.height = Math.round(image.naturalHeight * scale);
-  canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+  const width = Math.round(image.naturalWidth * scale), height = Math.round(image.naturalHeight * scale);
+  canvas.width = turn % 180 ? height : width;
+  canvas.height = turn % 180 ? width : height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.rotate(turn * Math.PI / 180);
+  context.drawImage(image, -width / 2, -height / 2, width, height);
   return canvas;
+}
+const asCover = (image) => drawPhoto(image, 220).toDataURL("image/jpeg", 0.6);
+
+async function readBarcode(image) {
+  await loadBarcodeReader();
+  const canvas = drawPhoto(image, 2000);
+  const codes = await ZXingWASM.readBarcodes(canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height), { formats: ["EAN-13"], tryHarder: true });
+  return codes.map(({ text }) => asIsbn(text)).find(Boolean);
+}
+
+// Letters often stand out in only one of these: yellow on purple shows in blue and in colour strength.
+const LOOKS = {
+  blue: (red, green, blue) => blue,
+  strength: (red, green, blue) => 255 - 255 * Math.min(red, green, blue) / (Math.max(red, green, blue) || 1),
+  light: (red, green, blue) => 0.3 * red + 0.6 * green + 0.1 * blue,
+};
+function asGrey(canvas, look) {
+  const copy = el("canvas");
+  copy.width = canvas.width;
+  copy.height = canvas.height;
+  const picture = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height), { data } = picture;
+  for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = look(data[i], data[i + 1], data[i + 2]);
+  copy.getContext("2d").putImageData(picture, 0, 0);
+  return copy;
+}
+
+// Returns the large text on a cover, as one list of lines per look, from the angle that reads best.
+async function readCover(image) {
+  const reader = await loadTextReader();
+  let best = { clear: 0, readings: [] };
+  for (const turn of [0, 90, 270, 180]) {
+    const canvas = drawPhoto(image, 1400, turn), readings = [];
+    let clear = 0;
+    for (const look of Object.values(LOOKS)) {
+      const { data } = await reader.recognize(asGrey(canvas, look), {}, { blocks: true });
+      const lines = (data.blocks ?? []).flatMap(({ paragraphs }) => paragraphs.flatMap(({ lines }) => lines))
+        .map((line) => line.words.filter(({ confidence, text }) => confidence > 60 && /^[\p{L}'’.-]+$/u.test(text)));
+      clear += lines.flat().filter(({ confidence, text }) => confidence > 80 && text.length > 3).reduce((sum, { text }) => sum + text.length, 0);
+      const height = ({ bbox }) => bbox.y1 - bbox.y0;
+      const largest = Math.max(...lines.flat().filter(({ text }) => text.length > 2).map(height));
+      readings.push(lines.map((line) => line.filter((word) => height(word) > largest * 0.3).map(({ text }) => text).join(" ")).filter((line) => line.length > 2));
+    }
+    if (clear > best.clear) best = { clear, readings };
+    // Clear enough to skip the other angles. A sideways photo gives only a few stray letters.
+    if (clear > 40) break;
+  }
+  return best.readings;
+}
+
+// How much of a book's title and author can be read on the cover, from 0 to 2.
+function likeness(book, seen) {
+  const share = (text) => words(text).filter((word) => seen.has(word)).length / (words(text).length || 1);
+  const title = share(book.title.replace(/\(.*?\)/g, "")), author = share(book.author);
+  return title >= 0.6 && (author > 0 || words(book.title).length > 2) ? title + author : 0;
+}
+
+async function searchCover(image, current) {
+  const readings = await readCover(image);
+  const questions = [...new Set([...readings.map((lines) => lines.join(" ")), ...readings.flat().filter((line) => line.includes(" "))])].filter(Boolean).slice(0, 6);
+  if (current !== search || !questions.length) return [];
+  showResults("Looking for this book");
+  const answers = await Promise.allSettled(questions.map(findBooks));
+  const seen = new Set(readings.flat().flatMap(words));
+  return withoutDoubles(answers.flatMap(({ value }) => value ?? []))
+    .map((book) => ({ book, score: likeness(book, seen) })).filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score).slice(0, 5).map(({ book }) => ({ ...book, cover: book.cover || asCover(image) }));
 }
 
 $("book-photo").onchange = async () => {
@@ -140,29 +286,26 @@ $("book-photo").onchange = async () => {
   if (!file) return;
   const current = ++search;
   showResults("Reading the photo");
-  const image = new Image();
-  image.src = URL.createObjectURL(file);
+  let image, isbn, books = [];
   try {
-    await image.decode();
+    image = await openPhoto(file);
   } catch {
     return showResults("This picture could not be opened. Try another one.");
-  } finally {
-    URL.revokeObjectURL(image.src);
   }
-  let isbn;
   try {
-    await loadScanner();
-    const canvas = drawPhoto(image, 2000);
-    const codes = await ZXingWASM.readBarcodes(canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height), { formats: ["EAN-13"], tryHarder: true });
-    isbn = codes.map(({ text }) => asIsbn(text)).find(Boolean);
+    isbn = await within(20, readBarcode(image)).catch(console.error);
+    if (current !== search) return;
+    if (isbn) return searchBooks(isbn);
+    showResults("Reading the cover. The first time takes a little longer.");
+    books = await within(45, searchCover(image, current));
   } catch (error) {
     console.error(error);
   }
   if (current !== search) return;
-  if (isbn) return searchBooks(isbn);
+  if (books.length) return showResults("Is it one of these?", books);
   closeResults();
-  addBook({ title: "", author: "", cover: drawPhoto(image, 220).toDataURL("image/jpeg", 0.6) });
-  $("book-hint").textContent = "No book barcode in this photo, so it is used as the cover. Type the title, or cancel and photograph the barcode on the back.";
+  addBook({ title: "", author: "", cover: asCover(image) });
+  $("book-hint").textContent = "This book was not recognised, so your photo is used as the cover. Type the title and author.";
 };
 
 /* ---------- Add or change a book ---------- */
@@ -226,5 +369,16 @@ $("book-delete").onclick = () => {
   $("book-editor").close();
   changeFamily("books", "delete", book);
   toast("Book removed", () => changeFamily("books", "upsert", book));
+};
+$("cover-photo").onchange = async () => {
+  const [file] = $("cover-photo").files;
+  $("cover-photo").value = "";
+  if (!file) return;
+  try {
+    editedBook = { ...editedBook, cover: asCover(await openPhoto(file)) };
+    $("book-cover").replaceChildren(coverImage(editedBook.cover));
+  } catch {
+    $("book-hint").textContent = "This picture could not be opened. Try another one.";
+  }
 };
 for (const button of document.querySelectorAll("[data-close]")) button.onclick = () => button.closest("dialog").close();
