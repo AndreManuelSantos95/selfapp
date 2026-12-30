@@ -87,6 +87,7 @@ nav { display: grid; gap: 14px; padding: 0 16px; }
 .goal { padding: 0 16px 24px; border-bottom: 1px solid var(--line); }
 .goal .section-head { padding: 18px 0 6px; }
 .goal h2 { font-size: 34px; overflow-wrap: anywhere; }
+.week-dates { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin: 0; }
 .week-total { margin: 4px 0 8px; }
 .week-total strong { font: var(--heavy) 46px/1 var(--shelf); }
 .bar { height: 12px; border-radius: 3px; background: var(--chip); overflow: hidden; }

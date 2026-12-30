@@ -36,7 +36,18 @@ function goalCard(goal, entries) {
   head.append(el("h2", "", goal.name), el("span", "target", `${goal.target} ${goal.unit} a week`), edit);
 
   const week = el("div", "week"), line = el("p", "week-total"), bar = el("div", `bar ${result.state}`), fill = el("i");
-  week.append(el("p", "note", `${monday === thisWeek ? "This week, " : ""}${showDate(monday)} to ${showDate(addDays(monday, 6))}`));
+  const dates = el("p", "note week-dates", `${monday === thisWeek ? "This week, " : ""}${showDate(monday)} to ${showDate(addDays(monday, 6))}`);
+  const chooseWeek = (chosen) => {
+    if (chosen === monday || chosen === thisWeek) delete chosenWeek[goal.id];
+    else chosenWeek[goal.id] = chosen;
+    renderGoals();
+  };
+  if (monday !== thisWeek) {
+    const back = el("button", "text", "Back to this week");
+    back.onclick = () => chooseWeek(thisWeek);
+    dates.append(back);
+  }
+  week.append(dates);
   line.append(el("strong", "", String(result.total)), ` of ${goal.target} ${goal.unit}`);
   fill.style.width = `${Math.min(100, result.total / goal.target * 100)}%`;
   bar.append(fill);
@@ -54,8 +65,8 @@ function goalCard(goal, entries) {
 
   const add = el("button", "primary", `Add ${goal.unit}`);
   add.setAttribute("aria-label", `Add ${goal.unit} to ${goal.name}`);
-  add.disabled = monday > today();
-  add.onclick = () => openEntry(goal, { done_on: monday === thisWeek ? today() : addDays(monday, 6) });
+  // Nothing can be done in the future yet, so from this week on the day is today.
+  add.onclick = () => openEntry(goal, { done_on: monday >= thisWeek ? today() : addDays(monday, 6) });
 
   const results = weeksOf(goalYear).map((each) => ({ monday: each, ...weekResult(goal, each, entries) }));
   const count = (...states) => results.filter(({ state }) => states.includes(state)).length;
@@ -65,7 +76,8 @@ function goalCard(goal, entries) {
     square.setAttribute("aria-label", `Week ${index + 1}, from ${showDate(each)}: ${total} ${goal.unit}. ${describeWeek(goal, { total, state })}`);
     square.setAttribute("aria-pressed", each === monday);
     if (state === "missed" || state === "current") square.style.setProperty("--part", `${Math.min(100, total / goal.target * 100)}%`);
-    square.onclick = () => { chosenWeek[goal.id] = each; renderGoals(); };
+    // A second tap on the same week goes back to this week.
+    square.onclick = () => chooseWeek(each);
     return square;
   }));
   card.append(head, week, list, add, grid,
