@@ -1,7 +1,7 @@
 "use strict";
 
-// Shared data for Goals, Reading and Weight: a saved copy on the phone, plus changes not yet sent.
-const TABLES = ["people", "books", "goals", "goal_entries", "weights", "weight_goals"];
+// Shared data for Goals, Reading, Weight and Medicines: a saved copy on the phone, plus changes not yet sent.
+const TABLES = ["people", "books", "goals", "goal_entries", "weights", "weight_goals", "medicines"];
 const noRows = () => Object.fromEntries(TABLES.map((table) => [table, []]));
 const family = {
   rows: { ...noRows(), ...load("family.rows", {}) },
@@ -63,7 +63,7 @@ async function syncFamily() {
       // 22xxx and 23xxx mean the database refused the data itself, so retrying can never work.
       const refused = error && /^2[23]/.test(error.code);
       if (error && !refused) throw error;
-      if (refused) toast("A change could not be saved");
+      if (refused) toast(t("A change could not be saved"));
       else family.rows = applyFamily(family.rows, change);
       family.queue.shift();
       saveFamily();
@@ -76,10 +76,11 @@ async function syncFamily() {
     }
     saveFamily();
     family.problem = "";
+    requestMedicines();
   } catch (error) {
     console.error(error);
-    family.problem = error.code === "PGRST202" ? "Not set up yet: run goals-reading.sql in Supabase"
-      : error.code ? `Not synced (${error.message})` : "Offline";
+    family.problem = error.code === "PGRST202" ? t("Not set up yet: run goals-reading.sql in Supabase")
+      : error.code ? t("Not synced ({0})", error.message) : t("Offline");
   } finally {
     family.syncing = false;
     renderFamily();
@@ -87,19 +88,26 @@ async function syncFamily() {
   }
 }
 
+const describeWaiting = ({ length }) => !length ? "" : length === 1 ? t(". 1 change waiting") : t(". {0} changes waiting", length);
 function familyStatus() {
-  const waiting = family.queue.length ? `. ${family.queue.length} ${family.queue.length === 1 ? "change" : "changes"} waiting` : "";
-  return !db ? "Sharing is not set up yet." : family.problem ? family.problem + waiting : "Up to date";
+  return !db ? t("Sharing is not set up yet.") : family.problem ? family.problem + describeWaiting(family.queue) : t("Up to date");
 }
 
 /* ---------- Dates, always as "2027-01-31" ---------- */
 
 const today = () => new Date().toLocaleDateString("sv-SE");
 const addDays = (date, days) => new Date(Date.parse(date) + days * 864e5).toISOString().slice(0, 10);
+// The same day some months later, or the last day of a shorter month.
+function addMonths(date, months) {
+  const first = new Date(`${date.slice(0, 7)}-01`);
+  first.setUTCMonth(first.getUTCMonth() + months);
+  const lastDay = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  return addDays(first.toISOString().slice(0, 10), Math.min(Number(date.slice(8)), lastDay) - 1);
+}
 const weekStart = (date) => addDays(date, -((new Date(date).getUTCDay() + 6) % 7));
 // A week belongs to the year that holds its Thursday, so years have 52 or 53 whole weeks.
 const weekYear = (monday) => Number(addDays(monday, 3).slice(0, 4));
-const showDate = (date, options = { day: "numeric", month: "long" }) => new Date(date).toLocaleDateString("en-GB", { timeZone: "UTC", ...options });
+const showDate = (date, options = { day: "numeric", month: "long" }) => new Date(date).toLocaleDateString(LOCALE, { timeZone: "UTC", ...options });
 
 function weeksOf(year) {
   const weeks = [weekStart(`${year}-01-04`)];
@@ -129,7 +137,7 @@ function renderPeople(page, describe) {
   const { page: open, person } = openPerson();
   $(`${page}-title`).textContent = person && open === page ? person.name : $(`${page}-title`).dataset.title;
   $(`${page}-back`).href = person ? `#${page}` : "#";
-  $(`${page}-back`).setAttribute("aria-label", person ? "Back to names" : "Back to Home");
+  $(`${page}-back`).setAttribute("aria-label", person ? t("Back to names") : t("Back to Home"));
   $(`${page}-people`).hidden = Boolean(person);
   $(`${page}-person`).hidden = !person;
   $(`${page}-status`).textContent = familyStatus();
@@ -146,5 +154,7 @@ function renderFamily() {
   renderGoals();
   renderReading();
   renderWeight();
+  renderMedicines();
+  renderMessages();
   if (location.hash.length < 2) renderHome();
 }

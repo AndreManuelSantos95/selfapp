@@ -28,16 +28,20 @@ Our family home screen, with a shared grocery list as its first app. The app is 
 
 ## Files
 - `index.html`, `styles.css`: the screens
-- `design.js`, `designs.css`: the four designs and the menu to choose one
+- `lang.js`: English and Portuguese, and the words for each
+- `design.js`, `designs.css`: the four designs, and remembering the chosen design and language
 - `app.js`: sign-in, moving between screens and shared helpers
 - `groceries.js`: the grocery list
-- `store.js`: saves and syncs the data for Goals, Reading and Weight
+- `store.js`: saves and syncs the data for Goals, Reading, Weight and Medicines
 - `goals.js`: year goals, week by week
 - `reading.js`: books, with lookup in Apple Books and Open Library
 - `weight.js`: weight per day, goal and chart
+- `medicines.js`: medicines at home, with the expiry date, and the request in Groceries a month before
+- `messages.js`: the messages behind the bell on the home screen
 - `start.js`: starts the app
 - `config.js`: the connection to your database
 - `sw.js`: lets the app open without signal
 - `supabase/schema.sql`: grocery table and access rules
 - `supabase/goals-reading.sql`: tables for Goals and Reading
 - `supabase/weight.sql`: tables for Weight
+- `supabase/medicines.sql`: table for Medicines

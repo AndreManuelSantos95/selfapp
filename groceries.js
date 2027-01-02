@@ -54,7 +54,7 @@ async function sync() {
       if (!refused) applyOps(items, sent);
       queue.splice(0, sent.length);
       persist();
-      if (refused) toast("A change could not be saved");
+      if (refused) toast(t("A change could not be saved"));
     }
     const { data, error } = await db.from("grocery_items").select("key,name,quantity,note,state,times_added");
     if (error) throw error;
@@ -64,7 +64,7 @@ async function sync() {
     problem = "";
   } catch (error) {
     console.error(error);
-    problem = error.code ? `Not synced (${error.message})` : "Offline";
+    problem = error.code ? t("Not synced ({0})", error.message) : t("Offline");
   } finally {
     syncing = false;
     render();
@@ -82,6 +82,7 @@ function listen() {
     .on("postgres_changes", { event: "*", schema: "public", table: "goal_entries" }, syncFamily)
     .on("postgres_changes", { event: "*", schema: "public", table: "weights" }, syncFamily)
     .on("postgres_changes", { event: "*", schema: "public", table: "weight_goals" }, syncFamily)
+    .on("postgres_changes", { event: "*", schema: "public", table: "medicines" }, syncFamily)
     .subscribe();
 }
 
@@ -116,10 +117,10 @@ function render() {
 
   $("needed").replaceChildren(...needed.map(row));
   $("bought").replaceChildren(...bought.map(row));
-  $("count").textContent = needed.length ? `${needed.length} to buy` : "";
-  setSummary("groceries", needed.length || "", needed.length ? "to buy" : "Nothing to buy");
+  $("count").textContent = needed.length ? t("{0} to buy", needed.length) : "";
+  setSummary("groceries", needed.length || "", needed.length ? t("to buy") : t("Nothing to buy"));
   $("empty").hidden = needed.length + bought.length > 0;
-  $("empty").textContent = usuals.length ? "Nothing to buy. Add an item above, or tap a usual item below." : "Nothing to buy. Add your first item above.";
+  $("empty").textContent = usuals.length ? t("Nothing to buy. Add an item above, or tap a usual item below.") : t("Nothing to buy. Add your first item above.");
   $("bought-section").hidden = !bought.length;
   $("usuals-section").hidden = !usuals.length;
 
@@ -127,7 +128,7 @@ function render() {
   $("usuals").classList.toggle("editing", editing);
   $("usuals").replaceChildren(...usuals.map((item) => {
     const chip = el("button", "", item.name);
-    chip.setAttribute("aria-label", `${editing ? "Forget" : "Add"} ${item.name}`);
+    chip.setAttribute("aria-label", editing ? t("Forget {0}", item.name) : t("Add {0}", item.name));
     chip.onclick = () => editing ? change({ type: "delete", key: item.key }) : addAgain(item);
     return chip;
   }));
@@ -142,10 +143,10 @@ function render() {
     return button;
   }));
 
-  const waiting = queue.length ? `. ${queue.length} ${queue.length === 1 ? "change" : "changes"} waiting` : "";
-  $("status").textContent = !db ? "Saved on this phone only. Sharing is not set up yet."
+  const waiting = describeWaiting(queue);
+  $("status").textContent = !db ? t("Saved on this phone only. Sharing is not set up yet.")
     : problem ? problem + waiting
-    : lastSync ? `Up to date at ${lastSync.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "Updating";
+    : lastSync ? t("Up to date at {0}", lastSync.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })) : t("Updating");
 }
 
 /* ---------- Actions ---------- */
@@ -155,7 +156,6 @@ function splitAmount(text) {
   const number = "\\d+(?:[.,]\\d+)?", unit = "(?:kg|g|l|ml|cl)";
   const first = text.match(new RegExp(`^(?:(${number}\\s?${unit})|(${number})\\s?x?)\\s+(\\S.*)$`, "i"));
   const last = text.match(new RegExp(`^(.*?\\S)\\s+(?:(${number}\\s?${unit})|x?\\s?(${number})\\s?x?)$`, "i"));
-  const capital = (name) => name[0].toUpperCase() + name.slice(1);
   // A saved item whose own name has a number, like "Omega 3", stays as it is.
   if (view()[keyOf(text)]) return { name: text, quantity: "" };
   if (first) return { name: capital(first[3]), quantity: first[1] ?? first[2] };
@@ -173,7 +173,7 @@ $("add-form").onsubmit = (event) => {
   $("add-input").value = "";
   if (known?.state === "needed") {
     if (quantity) change({ type: "set", key: known.key, quantity });
-    toast(`${known.name} is already on the list`);
+    toast(t("{0} is already on the list", known.name));
   } else {
     change({ type: "add", key: keyOf(name), name: known?.name ?? name, quantity: quantity || (known?.quantity ?? ""), note: known?.note ?? "" });
   }
@@ -183,13 +183,13 @@ $("finish").onclick = () => {
   const keys = Object.values(view()).filter((item) => item.state === "bought").map((item) => item.key);
   const move = (state) => change(...keys.map((key) => ({ type: "set", key, state })));
   move("off");
-  toast("Shop finished", () => move("bought"));
+  toast(t("Shop finished"), () => move("bought"));
 };
 
 $("edit-usuals").onclick = () => {
   const editing = $("edit-usuals").getAttribute("aria-pressed") !== "true";
   $("edit-usuals").setAttribute("aria-pressed", editing);
-  $("edit-usuals").textContent = editing ? "Done" : "Edit";
+  $("edit-usuals").textContent = editing ? t("Done") : t("Edit");
   render();
 };
 
@@ -206,7 +206,7 @@ $("edit-remove").onclick = () => {
   const { key, state } = edited;
   $("editor").close();
   change({ type: "set", key, state: "off" });
-  toast("Removed from list", () => change({ type: "set", key, state }));
+  toast(t("Removed from list"), () => change({ type: "set", key, state }));
 };
 $("edit-form").onsubmit = (event) => {
   event.preventDefault();

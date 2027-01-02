@@ -1,7 +1,7 @@
 "use strict";
 
 // Reading: books per person. Titles and covers come from Apple Books and Open Library, both free.
-const STATUSES = { reading: "In progress", bought: "Bought", wishlist: "Wishlist", read: "Read" };
+const STATUSES = { reading: t("In progress"), bought: t("Bought"), wishlist: t("Wishlist"), read: t("Read") };
 const sameText = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 function coverImage(cover) {
@@ -16,7 +16,7 @@ function bookRow(book, onclick) {
   if (book.rating) {
     const stars = el("span", "stars", "★".repeat(book.rating) + "☆".repeat(5 - book.rating));
     stars.setAttribute("role", "img");
-    stars.setAttribute("aria-label", `${book.rating} of 5 stars`);
+    stars.setAttribute("aria-label", t("{0} of 5 stars", book.rating));
     words.append(stars);
   }
   if (book.opinion) words.append(el("span", "note opinion", book.opinion));
@@ -37,10 +37,10 @@ function bookSection(title, books) {
 function renderReading() {
   const { books } = familyView();
   const having = (list, status) => list.filter((book) => book.status === status);
-  setSummary("reading", having(books, "reading").length || "", having(books, "reading").length ? "in progress" : "Books to read");
+  setSummary("reading", having(books, "reading").length || "", having(books, "reading").length ? t("in progress") : t("Books to read"));
   renderPeople("reading", (person) => {
     const mine = books.filter((book) => book.person_id === person.id);
-    return mine.length ? `${having(mine, "read").length} read, ${having(mine, "wishlist").length} on the wishlist` : "No books yet";
+    return mine.length ? t("{0} read, {1} on the wishlist", having(mine, "read").length, having(mine, "wishlist").length) : t("No books yet");
   });
 
   const { page, person } = openPerson();
@@ -50,7 +50,7 @@ function renderReading() {
   $("reading-empty").hidden = mine.length > 0;
   $("reading-list").replaceChildren(
     ...["reading", "bought", "wishlist"].filter((status) => having(mine, status).length).map((status) => bookSection(STATUSES[status], having(mine, status))),
-    ...years.map((year) => bookSection(year ? `Read in ${year}` : "Read, year unknown", having(mine, "read").filter((book) => (book.finished_on?.slice(0, 4) ?? "") === year))),
+    ...years.map((year) => bookSection(year ? t("Read in {0}", year) : t("Read, year unknown"), having(mine, "read").filter((book) => (book.finished_on?.slice(0, 4) ?? "") === year))),
   );
 }
 
@@ -120,16 +120,16 @@ $("book-close").onclick = closeResults;
 
 async function searchBooks(text) {
   const current = ++search;
-  showResults("Searching", [], asIsbn(text) ? "" : text);
+  showResults(t("Searching"), [], asIsbn(text) ? "" : text);
   try {
     const books = withoutDoubles(await findBooks(text));
     if (current !== search) return;
-    showResults(books.length ? "Tap the right book"
-      : asIsbn(text) ? "The barcode is fine, but the free catalogues do not know this edition. Photograph the front cover, or type the title."
-      : "No book found. Check the spelling, or add it by hand.", books.slice(0, 12), asIsbn(text) ? "" : text);
+    showResults(books.length ? t("Tap the right book")
+      : asIsbn(text) ? t("The barcode is fine, but the free catalogues do not know this edition. Photograph the front cover, or type the title.")
+      : t("No book found. Check the spelling, or add it by hand."), books.slice(0, 12), asIsbn(text) ? "" : text);
   } catch (error) {
     console.error(error);
-    if (current === search) showResults("The book search is not reachable now. You can still add it by hand.", [], asIsbn(text) ? "" : text);
+    if (current === search) showResults(t("The book search is not reachable now. You can still add it by hand."), [], asIsbn(text) ? "" : text);
   }
 }
 $("book-form").onsubmit = (event) => {
@@ -215,11 +215,11 @@ function drawPhoto(image, longest, turn = 0) {
 }
 const asCover = (image) => drawPhoto(image, 220).toDataURL("image/jpeg", 0.6);
 
-async function readBarcode(image) {
+async function readCodes(image, format) {
   await loadBarcodeReader();
   const canvas = drawPhoto(image, 2000);
-  const codes = await ZXingWASM.readBarcodes(canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height), { formats: ["EAN-13"], tryHarder: true });
-  return codes.map(({ text }) => asIsbn(text)).find(Boolean);
+  const codes = await ZXingWASM.readBarcodes(canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height), { formats: [format], tryHarder: true });
+  return codes.map(({ text }) => text);
 }
 
 // Letters often stand out in only one of these: yellow on purple shows in blue and in colour strength.
@@ -238,27 +238,29 @@ function asGrey(canvas, look) {
   return copy;
 }
 
-// Returns the large text on a cover, as one list of lines per look, from the angle that reads best.
-async function readCover(image) {
+// Returns the large text on a cover or box, as one list of lines per look, from the angle that reads best.
+// "all" also has the small print, for dates.
+async function readText(image, wanted) {
   const reader = await loadTextReader();
-  let best = { clear: 0, readings: [] };
+  let best = { clear: 0, readings: [], all: [] };
   for (const turn of [0, 90, 270, 180]) {
-    const canvas = drawPhoto(image, 1400, turn), readings = [];
+    const canvas = drawPhoto(image, 1400, turn), readings = [], all = [];
     let clear = 0;
     for (const look of Object.values(LOOKS)) {
       const { data } = await reader.recognize(asGrey(canvas, look), {}, { blocks: true });
       const lines = (data.blocks ?? []).flatMap(({ paragraphs }) => paragraphs.flatMap(({ lines }) => lines))
-        .map((line) => line.words.filter(({ confidence, text }) => confidence > 60 && /^[\p{L}'’.-]+$/u.test(text)));
+        .map((line) => line.words.filter(({ confidence, text }) => confidence > 60 && wanted.test(text)));
+      all.push(...data.text.split("\n").filter(Boolean));
       clear += lines.flat().filter(({ confidence, text }) => confidence > 80 && text.length > 3).reduce((sum, { text }) => sum + text.length, 0);
       const height = ({ bbox }) => bbox.y1 - bbox.y0;
       const largest = Math.max(...lines.flat().filter(({ text }) => text.length > 2).map(height));
       readings.push(lines.map((line) => line.filter((word) => height(word) > largest * 0.3).map(({ text }) => text).join(" ")).filter((line) => line.length > 2));
     }
-    if (clear > best.clear) best = { clear, readings };
+    if (clear > best.clear) best = { clear, readings, all };
     // Clear enough to skip the other angles. A sideways photo gives only a few stray letters.
     if (clear > 40) break;
   }
-  return best.readings;
+  return best;
 }
 
 // How much of a book's title and author can be read on the cover, from 0 to 2.
@@ -269,10 +271,10 @@ function likeness(book, seen) {
 }
 
 async function searchCover(image, current) {
-  const readings = await readCover(image);
+  const { readings } = await readText(image, /^[\p{L}'’.-]+$/u);
   const questions = [...new Set([...readings.map((lines) => lines.join(" ")), ...readings.flat().filter((line) => line.includes(" "))])].filter(Boolean).slice(0, 6);
   if (current !== search || !questions.length) return [];
-  showResults("Looking for this book");
+  showResults(t("Looking for this book"));
   const answers = await Promise.allSettled(questions.map(findBooks));
   const seen = new Set(readings.flat().flatMap(words));
   return withoutDoubles(answers.flatMap(({ value }) => value ?? []))
@@ -285,27 +287,27 @@ $("book-photo").onchange = async () => {
   $("book-photo").value = "";
   if (!file) return;
   const current = ++search;
-  showResults("Reading the photo");
+  showResults(t("Reading the photo"));
   let image, isbn, books = [];
   try {
     image = await openPhoto(file);
   } catch {
-    return showResults("This picture could not be opened. Try another one.");
+    return showResults(t("This picture could not be opened. Try another one."));
   }
   try {
-    isbn = await within(20, readBarcode(image)).catch(console.error);
+    isbn = (await within(20, readCodes(image, "EAN-13")).catch(console.error))?.map(asIsbn).find(Boolean);
     if (current !== search) return;
     if (isbn) return searchBooks(isbn);
-    showResults("Reading the cover. The first time takes a little longer.");
+    showResults(t("Reading the cover. The first time takes a little longer."));
     books = await within(45, searchCover(image, current));
   } catch (error) {
     console.error(error);
   }
   if (current !== search) return;
-  if (books.length) return showResults("Is it one of these?", books);
+  if (books.length) return showResults(t("Is it one of these?"), books);
   closeResults();
   addBook({ title: "", author: "", cover: asCover(image) });
-  $("book-hint").textContent = "This book was not recognised, so your photo is used as the cover. Type the title and author.";
+  $("book-hint").textContent = t("This book was not recognised, so your photo is used as the cover. Type the title and author.");
 };
 
 /* ---------- Add or change a book ---------- */
@@ -315,11 +317,11 @@ function addBook(book) {
   const { person } = openPerson();
   const known = book.title && familyView().books.find((each) => each.person_id === person.id && sameText(each.title) === sameText(book.title) && sameText(each.author) === sameText(book.author));
   openBook(known || { ...book, person_id: person.id, status: "wishlist", finished_on: null });
-  if (known) $("book-hint").textContent = `Already on ${person.name}'s list.`;
+  if (known) $("book-hint").textContent = t("Already on {0}'s list.", person.name);
 }
 function openBook(book) {
   editedBook = book;
-  $("book-heading").textContent = book.id ? "Edit book" : "Add book";
+  $("book-heading").textContent = book.id ? t("Edit book") : t("Add book");
   $("book-hint").textContent = "";
   $("book-cover").replaceChildren(coverImage(book.cover));
   $("book-title").value = book.title;
@@ -368,7 +370,7 @@ $("book-delete").onclick = () => {
   const book = editedBook;
   $("book-editor").close();
   changeFamily("books", "delete", book);
-  toast("Book removed", () => changeFamily("books", "upsert", book));
+  toast(t("Book removed"), () => changeFamily("books", "upsert", book));
 };
 $("cover-photo").onchange = async () => {
   const [file] = $("cover-photo").files;
@@ -378,7 +380,7 @@ $("cover-photo").onchange = async () => {
     editedBook = { ...editedBook, cover: asCover(await openPhoto(file)) };
     $("book-cover").replaceChildren(coverImage(editedBook.cover));
   } catch {
-    $("book-hint").textContent = "This picture could not be opened. Try another one.";
+    $("book-hint").textContent = t("This picture could not be opened. Try another one.");
   }
 };
 for (const button of document.querySelectorAll("[data-close]")) button.onclick = () => button.closest("dialog").close();

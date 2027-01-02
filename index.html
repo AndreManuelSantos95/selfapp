@@ -11,9 +11,10 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=7">
-<link rel="stylesheet" href="designs.css?v=7">
-<script src="design.js?v=7"></script>
+<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="designs.css?v=8">
+<script src="lang.js?v=8"></script>
+<script src="design.js?v=8"></script>
 </head>
 <body>
 
@@ -29,7 +30,11 @@
 </main>
 
 <div id="home" class="page" hidden>
-  <label class="design" aria-label="Design"><select id="design"></select></label>
+  <div class="icons">
+    <label class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><select id="language" aria-label="Language"></select></label>
+    <label class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2.2-1 1.8-2.2-.6-1.800.5-3 2.2-3h2c1.8 0 3-1.3 3-3.3C21 7 17 3 12 3Z"/><path d="M7.5 12.5h.01M9.5 8h.01M14.5 8h.01"/></svg><select id="design" aria-label="Design"></select></label>
+    <button id="messages-open" class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15ZM10 21h4"/></svg><b id="messages-count" hidden></b></button>
+  </div>
   <div id="home-head"></div>
   <main>
     <nav aria-label="Apps">
@@ -37,6 +42,7 @@
       <a class="tile goals" href="#goals"><span class="art" data-art="goals"></span><span class="tile-words"><strong>Year goals</strong><b id="home-goals-value"></b> <span id="home-goals"></span></span></a>
       <a class="tile reading" href="#reading"><span class="art" data-art="reading"></span><span class="tile-words"><strong>Reading</strong><b id="home-reading-value"></b> <span id="home-reading"></span></span></a>
       <a class="tile weight" href="#weight"><span class="art" data-art="weight"></span><span class="tile-words"><strong>Weight</strong><b id="home-weight-value"></b> <span id="home-weight"></span></span></a>
+      <a class="tile medicines" href="#medicines"><span class="art" data-art="medicines"></span><span class="tile-words"><strong>Medicines</strong><b id="home-medicines-value"></b> <span id="home-medicines"></span></span></a>
     </nav>
   </main>
   <div id="home-foot"></div>
@@ -139,6 +145,46 @@
   <footer><span id="weight-status" role="status"></span></footer>
 </div>
 
+<div id="medicines" class="page medicines" hidden>
+  <header>
+    <div class="title"><a class="back" href="#" aria-label="Back to Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></a><h1>Medicines</h1></div>
+  </header>
+  <main>
+    <p id="medicines-missing" class="empty">Medicines is not set up yet: run medicines.sql in Supabase.</p>
+    <div id="medicines-ready">
+      <div class="pad medicine-actions"><button id="medicine-add" class="primary">Add by name</button><label class="secondary">Use a photo<input id="medicine-new-photo" type="file" accept="image/*"></label></div>
+      <div id="medicine-find" class="find"><input id="medicine-search" type="search" aria-label="Name or what it is for" placeholder="Name or what it is for" autocomplete="off" enterkeyhint="search"></div>
+      <p id="medicines-empty" class="empty"></p>
+      <div id="medicines-list"></div>
+    </div>
+  </main>
+  <footer><span id="medicines-status" role="status"></span></footer>
+</div>
+
+<dialog id="medicine-editor" class="medicines" aria-labelledby="medicine-heading">
+  <form id="medicine-form">
+    <div class="book-top"><h2 id="medicine-heading"></h2><label class="cover-pick"><span id="medicine-cover"></span><span class="text">Use a photo</span><input id="medicine-photo" type="file" accept="image/*"></label></div>
+    <p id="medicine-hint" class="note" role="status"></p>
+    <div id="medicine-names" class="choices" role="group" aria-label="Names on the photo"></div>
+    <label>Name <input id="medicine-name" maxlength="80" autocomplete="off" required></label>
+    <label>Used for <input id="medicine-use" maxlength="120" autocomplete="off" list="medicine-uses" placeholder="Pain, fever"></label>
+    <datalist id="medicine-uses"></datalist>
+    <label>Expires (month and year) <input id="medicine-expires" type="month" placeholder="02/2027" required></label>
+    <div class="pair"><label>Opened on <input id="medicine-opened" type="date"></label><label>Months it lasts open <input id="medicine-months" type="number" inputmode="numeric" min="1" max="120"></label></div>
+    <p class="note">Fill in the last two only if the box says it does not last long after opening.</p>
+    <p id="medicine-error" class="error" role="alert"></p>
+    <button class="primary">Save</button>
+    <div class="row"><button type="button" id="medicine-delete" class="text danger">Remove medicine</button><button type="button" class="text" data-close>Cancel</button></div>
+  </form>
+</dialog>
+
+<dialog id="messages" aria-labelledby="messages-title">
+  <h2 id="messages-title">Messages</h2>
+  <p id="messages-empty" class="note">No messages. You get one here a month before a medicine expires.</p>
+  <ul id="messages-list" class="list"></ul>
+  <div class="row"><span></span><button type="button" class="text" data-close>Close</button></div>
+</dialog>
+
 <dialog id="editor" aria-labelledby="editor-title">
   <form id="edit-form">
     <h2 id="editor-title">Edit item</h2>
@@ -217,14 +263,16 @@
 
 <div id="toast" role="status" hidden><span></span><button class="text">Undo</button></div>
 
-<script src="config.js?v=7"></script>
-<script src="lib/supabase.js?v=7"></script>
-<script src="app.js?v=7"></script>
-<script src="groceries.js?v=7"></script>
-<script src="store.js?v=7"></script>
-<script src="goals.js?v=7"></script>
-<script src="reading.js?v=7"></script>
-<script src="weight.js?v=7"></script>
-<script src="start.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="lib/supabase.js?v=8"></script>
+<script src="app.js?v=8"></script>
+<script src="groceries.js?v=8"></script>
+<script src="store.js?v=8"></script>
+<script src="goals.js?v=8"></script>
+<script src="reading.js?v=8"></script>
+<script src="weight.js?v=8"></script>
+<script src="medicines.js?v=8"></script>
+<script src="messages.js?v=8"></script>
+<script src="start.js?v=8"></script>
 </body>
 </html>

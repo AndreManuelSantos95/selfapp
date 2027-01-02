@@ -17,6 +17,8 @@ function el(tag, className, text) {
   return node;
 }
 
+const capital = (text) => text && text[0].toUpperCase() + text.slice(1);
+
 let toastTimer;
 function toast(message, undo) {
   $("toast").firstElementChild.textContent = message;
@@ -43,7 +45,7 @@ function showApp() {
   renderHome();
   render();
   openPage();
-  if (db) { listen(); syncAll(); shareDesign(); }
+  if (db) { listen(); syncAll(); shareChoices(); }
 }
 
 $("login-form").onsubmit = async (event) => {
@@ -51,7 +53,7 @@ $("login-form").onsubmit = async (event) => {
   $("login-error").textContent = "";
   const { error } = await db.auth.signInWithPassword({ email: $("email").value.trim(), password: $("password").value });
   if (error) {
-    $("login-error").textContent = error.code === "invalid_credentials" ? "Email or password is wrong." : `Could not sign in: ${error.message}`;
+    $("login-error").textContent = error.code === "invalid_credentials" ? t("Email or password is wrong.") : t("Could not sign in: {0}", error.message);
     return;
   }
   $("password").value = "";
@@ -60,7 +62,7 @@ $("login-form").onsubmit = async (event) => {
 };
 
 $("sign-out").onclick = async () => {
-  if (queue.length || family.queue.length) return toast("Changes are still waiting. Go online first.");
+  if (queue.length || family.queue.length) return toast(t("Changes are still waiting. Go online first."));
   await db.auth.signOut({ scope: "local" });
   await db.removeAllChannels();
   channel = null;

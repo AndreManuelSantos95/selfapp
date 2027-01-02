@@ -1,14 +1,15 @@
 "use strict";
 
 // Weight: one weight per person per day, a goal, and a chart over time.
-const RANGES = { 91: "3 months", 365: "1 year", 36500: "All" };
+const RANGES = { 91: t("3 months"), 365: t("1 year"), 36500: t("All") };
 let weightRange = 91;
 let allWeights = false;
-const showKg = (kg) => `${kg.toFixed(1)} kg`;
+const showWeight = (kg) => kg.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const showKg = (kg) => `${showWeight(kg)} kg`;
 
 function describeAgo(date) {
   const days = Math.round((Date.parse(today()) - Date.parse(date)) / 864e5);
-  return days === 0 ? "today" : days === 1 ? "yesterday" : days < 14 ? `${days} days ago` : `on ${showDate(date)}`;
+  return days === 0 ? t("today") : days === 1 ? t("yesterday") : days < 14 ? t("{0} days ago", days) : t("on {0}", showDate(date));
 }
 
 function svg(tag, attributes, text) {
@@ -26,7 +27,7 @@ function drawWeights(points, goal) {
   const first = Date.parse(points[0].measured_on), last = Date.parse(points.at(-1).measured_on);
   const x = (date) => first === last ? (left + width - right) / 2 : left + (Date.parse(date) - first) / (last - first) * (width - left - right);
   const y = (kg) => top + (high - kg) / (high - low) * (height - top - bottom);
-  const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, height, role: "img", "aria-label": `Weight from ${showDate(points[0].measured_on)} to ${showDate(points.at(-1).measured_on)}, from ${showKg(points[0].kg)} to ${showKg(points.at(-1).kg)}` });
+  const chart = svg("svg", { viewBox: `0 0 ${width} ${height}`, height, role: "img", "aria-label": t("Weight from {0} to {1}, from {2} to {3}", showDate(points[0].measured_on), showDate(points.at(-1).measured_on), showKg(points[0].kg), showKg(points.at(-1).kg)) });
 
   for (let kg = low; kg <= high; kg += step) {
     chart.append(svg("line", { class: "grid", x1: left, x2: width - right, y1: y(kg), y2: y(kg) }), svg("text", { x: left - 8, y: y(kg) + 4, "text-anchor": "end" }, kg));
@@ -34,7 +35,7 @@ function drawWeights(points, goal) {
   const dates = { day: "numeric", month: "short", ...last - first > 330 * 864e5 && { year: "2-digit" } };
   chart.append(svg("text", { x: first === last ? x(points[0].measured_on) : left, y: height - 6, "text-anchor": first === last ? "middle" : "start" }, showDate(points[0].measured_on, dates)));
   if (first !== last) chart.append(svg("text", { x: width - right, y: height - 6, "text-anchor": "end" }, showDate(points.at(-1).measured_on, dates)));
-  const { under, chart: along, end, goalName = "Goal" } = currentDesign(), measures = { points, goal, x, y, width, height, bottom };
+  const { under, chart: along, end, goalName = t("Goal") } = currentDesign(), measures = { points, goal, x, y, width, height, bottom };
   const draw = (drawing) => { chart.append(svg("g", {})); chart.lastElementChild.innerHTML = drawing; };
   // Behind the grid labels, so nothing becomes unreadable.
   if (under) { draw(under(measures)); chart.prepend(chart.lastElementChild); }
@@ -75,8 +76,8 @@ function renderWeight() {
   const { weights, weight_goals: goals } = familyView();
   const of = (person) => weights.filter((weight) => weight.person_id === person.id).sort((a, b) => a.measured_on.localeCompare(b.measured_on));
   const latest = weights.map((weight) => weight.measured_on).sort().at(-1);
-  setSummary("weight", "", latest ? `Added ${describeAgo(latest)}` : "Weight over time");
-  renderPeople("weight", (person) => of(person).length ? `Last added ${describeAgo(of(person).at(-1).measured_on)}` : "No weight yet");
+  setSummary("weight", "", latest ? t("Added {0}", describeAgo(latest)) : t("Weight over time"));
+  renderPeople("weight", (person) => of(person).length ? t("Last added {0}", describeAgo(of(person).at(-1).measured_on)) : t("No weight yet"));
 
   const { page, person } = openPerson();
   if (page !== "weight" || !person) return;
@@ -87,18 +88,18 @@ function renderWeight() {
   const mine = of(person), now = mine.at(-1), goal = goals.find(({ id }) => id === person.id);
   $("weight-now").hidden = !now;
   $("weight-empty").hidden = Boolean(now);
-  $("weight-goal-open").textContent = goal ? `Goal ${showKg(goal.kg)}` : "Set a goal";
+  $("weight-goal-open").textContent = goal ? t("Goal {0}", showKg(goal.kg)) : t("Set a goal");
   $("weight-history").hidden = !now;
   if (!now) return;
 
   const month = mine.filter(({ measured_on: date }) => date >= addDays(now.measured_on, -30))[0];
   const change = round(now.kg - month.kg), distance = goal && round(now.kg - goal.kg);
-  $("weight-kg").textContent = now.kg.toFixed(1);
+  $("weight-kg").textContent = showWeight(now.kg);
   $("weight-hero").innerHTML = currentDesign().hero?.(now.kg) ?? "";
-  $("weight-when").textContent = `Weighed ${describeAgo(now.measured_on)}`;
+  $("weight-when").textContent = t("Weighed {0}", describeAgo(now.measured_on));
   $("weight-change").textContent = [
-    goal && (distance === 0 ? "At the goal" : `${showKg(Math.abs(distance))} ${distance > 0 ? "above" : "below"} the goal`),
-    month !== now && (change === 0 ? `No change since ${showDate(month.measured_on)}` : `${showKg(Math.abs(change))} ${change > 0 ? "more" : "less"} than on ${showDate(month.measured_on)}`),
+    goal && (distance === 0 ? t("At the goal") : t(distance > 0 ? "{0} above the goal" : "{0} below the goal", showKg(Math.abs(distance)))),
+    month !== now && (change === 0 ? t("No change since {0}", showDate(month.measured_on)) : t(change > 0 ? "{0} more than on {1}" : "{0} less than on {1}", showKg(Math.abs(change)), showDate(month.measured_on))),
   ].filter(Boolean).join(". ");
 
   $("weight-ranges").replaceChildren(...Object.entries(RANGES).map(([days, name]) => {
@@ -118,7 +119,7 @@ function renderWeight() {
     return li;
   }));
   $("weight-more").hidden = mine.length <= 7;
-  $("weight-more").textContent = allWeights ? "Show fewer" : `Show all ${mine.length}`;
+  $("weight-more").textContent = allWeights ? t("Show fewer") : t("Show all {0}", mine.length);
 }
 $("weight-more").onclick = () => { allWeights = !allWeights; renderWeight(); };
 addEventListener("resize", renderWeight);
@@ -129,11 +130,11 @@ let editedWeight;
 const weightOn = (date) => familyView().weights.find((weight) => weight.person_id === openPerson().person.id && weight.measured_on === date);
 const markWeightDay = wireDays("weight", () => {
   const known = weightOn($("weight-date").value);
-  $("weight-hint").textContent = known && known.id !== editedWeight?.id ? `Replaces ${showKg(known.kg)} on this day.` : "";
+  $("weight-hint").textContent = known && known.id !== editedWeight?.id ? t("Replaces {0} on this day.", showKg(known.kg)) : "";
 });
 function openWeight(weight) {
   editedWeight = weight;
-  $("weight-dialog-title").textContent = weight ? "Change weight" : "Add weight";
+  $("weight-dialog-title").textContent = weight ? t("Change weight") : t("Add weight");
   $("weight-amount").value = weight?.kg ?? "";
   $("weight-date").value = weight?.measured_on ?? today();
   $("weight-date").max = today();
@@ -147,14 +148,14 @@ $("weight-add").onclick = () => openWeight();
 
 function readKg(input, error) {
   const kg = Math.round(readNumber($(input).value) * 10) / 10;
-  $(error).textContent = kg >= 2 && kg <= 400 ? "" : "Enter a weight in kg, like 78.4.";
+  $(error).textContent = kg >= 2 && kg <= 400 ? "" : t("Enter a weight in kg, like 78.4.");
   return $(error).textContent ? null : kg;
 }
 $("weight-form").onsubmit = (event) => {
   event.preventDefault();
   const kg = readKg("weight-amount", "weight-error"), date = $("weight-date").value, { person } = openPerson();
   if (kg === null) return;
-  if (!date || date > today()) { $("weight-error").textContent = "Choose today or an earlier day."; return; }
+  if (!date || date > today()) { $("weight-error").textContent = t("Choose today or an earlier day."); return; }
   $("weight-editor").close();
   if (editedWeight && editedWeight.measured_on !== date) changeFamily("weights", "delete", editedWeight);
   changeFamily("weights", "upsert", { id: `${person.id} ${date}`, person_id: person.id, measured_on: date, kg });
@@ -163,7 +164,7 @@ $("weight-delete").onclick = () => {
   const weight = editedWeight;
   $("weight-editor").close();
   changeFamily("weights", "delete", weight);
-  toast("Weight deleted", () => changeFamily("weights", "upsert", weight));
+  toast(t("Weight deleted"), () => changeFamily("weights", "upsert", weight));
 };
 
 /* ---------- Goal ---------- */
