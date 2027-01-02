@@ -45,7 +45,7 @@ function showApp() {
   renderHome();
   render();
   openPage();
-  if (db) { listen(); syncAll(); shareChoices(); }
+  if (db) { listen(); syncAll(); shareChoices(); refreshSubscription(); }
 }
 
 $("login-form").onsubmit = async (event) => {
@@ -63,6 +63,8 @@ $("login-form").onsubmit = async (event) => {
 
 $("sign-out").onclick = async () => {
   if (queue.length || family.queue.length) return toast(t("Changes are still waiting. Go online first."));
+  // Another person could sign in on this phone.
+  await stopNotifications().catch(console.error);
   await db.auth.signOut({ scope: "local" });
   await db.removeAllChannels();
   channel = null;

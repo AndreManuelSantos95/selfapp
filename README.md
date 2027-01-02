@@ -38,6 +38,7 @@ Our family home screen, with a shared grocery list as its first app. The app is 
 - `weight.js`: weight per day, goal and chart
 - `medicines.js`: medicines at home, with the expiry date, and the request in Groceries a month before
 - `messages.js`: the messages behind the bell on the home screen
+- `notifications.js`: turns notifications on or off for a phone
 - `start.js`: starts the app
 - `config.js`: the connection to your database
 - `sw.js`: lets the app open without signal
@@ -45,3 +46,5 @@ Our family home screen, with a shared grocery list as its first app. The app is 
 - `supabase/goals-reading.sql`: tables for Goals and Reading
 - `supabase/weight.sql`: tables for Weight
 - `supabase/medicines.sql`: table for Medicines
+- `supabase/functions/notify/index.ts`: sends the notifications. Create it under **Edge Functions** with the name `notify` and **Verify JWT** off
+- `supabase/notifications.sql`: tables and the daily check for notifications

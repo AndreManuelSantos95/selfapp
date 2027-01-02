@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone so it opens without signal.
 const CACHE = "selfapp";
-const FILES = ["./", "styles.css", "designs.css", "lang.js", "design.js", "app.js", "groceries.js", "store.js", "goals.js", "reading.js", "weight.js", "medicines.js", "messages.js", "start.js", "config.js", "manifest.webmanifest", "lib/supabase.js",
+const FILES = ["./", "styles.css", "designs.css", "lang.js", "design.js", "app.js", "groceries.js", "store.js", "goals.js", "reading.js", "weight.js", "medicines.js", "messages.js", "notifications.js", "start.js", "config.js", "manifest.webmanifest", "lib/supabase.js",
   "icons/icon-180.png", "icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -32,5 +32,20 @@ self.addEventListener("fetch", (event) => {
     if (!saved) return fresh;
     const slow = new Promise((resolve) => setTimeout(resolve, 3000, saved));
     return Promise.race([fresh.catch(() => saved), slow]);
+  })());
+});
+
+// A notification from the "notify" function. Tapping it opens the page it is about.
+self.addEventListener("push", (event) => {
+  const { title, body, tag, page } = event.data.json();
+  event.waitUntil(self.registration.showNotification(title, { body, tag, icon: "icons/icon-192.png", data: page }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const [open] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    if (!open) return self.clients.openWindow(`./#${event.notification.data}`);
+    await open.focus();
+    open.postMessage({ page: event.notification.data });
   })());
 });

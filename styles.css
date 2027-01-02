@@ -183,4 +183,6 @@ label input[type=date] { appearance: none; min-width: 0; text-align: left; }
 label input[type=month] { appearance: none; min-width: 0; text-align: left; }
 .pair label { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
 #messages .item { padding: 12px 0; }
+#notify { margin-top: 18px; }
+#notify .secondary { margin: 12px 0 0; }
 #messages .new .name::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--alert); }

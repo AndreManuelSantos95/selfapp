@@ -9,6 +9,8 @@ function renderMessages() {
   const fresh = currentMessages().filter(isNew).length;
   $("messages-count").hidden = !fresh;
   $("messages-count").textContent = fresh;
+  // The red number on the app icon, once notifications are allowed.
+  navigator.setAppBadge?.(fresh).catch(() => {});
   $("messages-open").setAttribute("aria-label", fresh ? t("Messages, {0} new", fresh) : t("Messages"));
 }
 
@@ -27,6 +29,7 @@ $("messages-open").onclick = () => {
     return li;
   }));
   $("messages").showModal();
+  renderNotifications();
   localStorage.setItem("messages.seen", JSON.stringify(messages.map(messageKey)));
   renderMessages();
 };

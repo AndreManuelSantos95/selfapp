@@ -113,6 +113,14 @@ const PORTUGUESE = {
   "Messages": "Mensagens", "Messages, {0} new": "Mensagens, {0} novas", "No messages. You get one here a month before a medicine expires.": "Sem mensagens. Recebe uma aqui um mês antes de um medicamento acabar o prazo.",
   "Expires on {0}.": "O prazo acaba a {0}.", "Expired on {0}. Do not use it, and take it back to a pharmacy.": "O prazo acabou a {0}. Não o use e entregue-o numa farmácia.",
   "It was added to Groceries.": "Foi adicionado às Compras.",
+  "Turn on notifications": "Ativar notificações", "Send a test": "Enviar teste", "Turn off": "Desativar",
+  "Notifications are on for this phone.": "As notificações estão ativas neste telemóvel.",
+  "Get these messages on this phone, even when it is locked.": "Receba estas mensagens neste telemóvel, mesmo bloqueado.",
+  "On an iPhone, open SelfApp from its icon on the Home Screen to turn on notifications.": "No iPhone, abra a SelfApp pelo ícone no ecrã principal para ativar as notificações.",
+  "Notifications are blocked. Allow them in the iPhone's Settings, under Notifications, SelfApp.": "As notificações estão bloqueadas. Permita-as nas Definições do iPhone, em Notificações, SelfApp.",
+  "That did not work. Check the internet connection and try again.": "Não funcionou. Verifique a ligação à internet e tente de novo.",
+  "Test sent. It can take a few seconds.": "Teste enviado. Pode demorar alguns segundos.",
+  "The test was not delivered. Turn notifications off and on again.": "O teste não foi entregue. Desative e volte a ativar as notificações.",
 
   // What medicines are used for. Saved in English, shown in the chosen language.
   "Diarrhoea": "Diarreia", "Diarrhoea, gut flora": "Diarreia, flora intestinal", "Heavy legs, haemorrhoids": "Pernas pesadas, hemorroidas",

@@ -9,7 +9,11 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { re
 addEventListener("online", () => { syncAll(); shareChoices(); });
 setInterval(() => { if (!document.hidden) syncAll(); }, 20000);
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+  // A tapped notification opens its page.
+  navigator.serviceWorker.onmessage = ({ data }) => { location.hash = data.page; };
+}
 
 for (const [id, { name }] of Object.entries(DESIGNS)) $("design").append(new Option(name, id));
 $("design").onchange = () => {
